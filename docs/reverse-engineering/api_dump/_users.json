@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "name": "alaxricardsilva",
+      "id": 175,
+      "email": "alaxricardsilva@gmail.com",
+      "companyId": 180,
+      "profile": "admin",
+      "online": true,
+      "startWork": "00:00",
+      "endWork": "23:59",
+      "profileImage": null,
+      "allowSeeMessagesInPendingTickets": "enabled",
+      "queues": [],
+      "company": {
+        "id": 180,
+        "name": "Teste alaxricardsilva #011a3c",
+        "dueDate": "2026-11-07T03:00:00.000Z",
+        "document": ""
+      }
+    }
+  ],
+  "count": 1,
+  "hasMore": false
+}

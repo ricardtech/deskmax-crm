@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="page-title">Painel de Acompanhamento - IA</title>
+<style>
+  :root {
+    --fundo: #0f141a; --cartao: #18202b; --texto: #e6edf3; --suave: #8b98a5; --linha: #273444;
+    --verde: #238636; --verde-claro: #2ea043; --amarelo: #e3b341; --azul: #388bfd; --vermelho: #f85149; --laranja: #d29922;
+    --trilho: #212c3d;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --fundo: #f4f6f8; --cartao: #ffffff; --texto: #1f2328; --suave: #656d76; --linha: #d0d7de;
+      --verde: #1a7f37; --verde-claro: #2da44e; --amarelo: #9a6700; --azul: #0969da; --vermelho: #cf222e; --laranja: #bc4c00;
+      --trilho: #eaeef2;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: linear-gradient(110deg, #165329 0%, #0d381b 55%, #1a3f7a 100%);
+           color: #fff; padding: 28px 16px 22px; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+  .conteudo { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+  header .conteudo { padding: 0; }
+  h1 { margin: 0 0 6px; font-size: clamp(20px, 3.2vw, 28px); letter-spacing: -0.01em; font-weight: 700; }
+  header p { margin: 0; opacity: .9; font-size: 14px; }
+  .faixa { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; background: #e3b341; color: #121820;
+           font-weight: 700; padding: 6px 14px; border-radius: 6px; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #121820; animation: pulsar 1.5s infinite; }
+  @keyframes pulsar { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.7); } }
+  .grade { display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); margin: 20px auto; }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 18px; min-width: 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .c12 { grid-column: span 12; } .c8 { grid-column: span 8; } .c6 { grid-column: span 6; } .c4 { grid-column: span 4; }
+  @media (max-width: 860px) { .c8, .c6, .c4 { grid-column: span 12; } }
+  h2 { font-size: 15px; margin: 0 0 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--suave); font-weight: 700; }
+  .numero { font-size: 38px; font-weight: 800; line-height: 1; }
+  .rotulo { color: var(--suave); font-size: 13px; margin-top: 6px; }
+  .barra { height: 12px; background: var(--trilho); border-radius: 6px; overflow: hidden; position: relative; }
+  .barra > div { height: 100%; background: var(--verde-claro); border-radius: 6px; transition: width .4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .barra.alerta > div { background: var(--laranja); }
+  .fase { display: grid; grid-template-columns: 180px 1fr 52px; gap: 12px; align-items: center; margin: 10px 0; }
+  .fase .nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 500; }
+  .fase .pct { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--suave); font-weight: 600; }
+  .selo { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .s-feito { background: color-mix(in srgb, var(--verde) 25%, transparent); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.3); }
+  .s-andamento { background: color-mix(in srgb, var(--azul) 25%, transparent); color: #58a6ff; border: 1px solid rgba(88, 166, 255, 0.3); }
+  .s-aguardando { background: color-mix(in srgb, var(--amarelo) 30%, transparent); color: var(--amarelo); border: 1px solid rgba(227, 179, 65, 0.3); }
+  .s-afazer { background: var(--trilho); color: var(--suave); border: 1px solid var(--linha); }
+  .s-cancelado { background: var(--trilho); color: var(--suave); text-decoration: line-through; }
+  .s-parcial { background: color-mix(in srgb, var(--laranja) 25%, transparent); color: var(--laranja); border: 1px solid rgba(210, 153, 34, 0.3); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  th { color: var(--suave); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; background: rgba(0,0,0,0.08); }
+  .rolagem { overflow-x: auto; }
+  .hist-fase { margin: 16px 0 6px; font-weight: 700; font-size: 12.5px; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--linha); padding-bottom: 4px; }
+  .hist { display: grid; grid-template-columns: 50px 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); align-items: start; }
+  .hist:last-child { border-bottom: none; }
+  .hist .id { font-weight: 700; font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 13px; color: var(--suave); }
+  .hist .det { color: var(--suave); font-size: 13px; margin-top: 4px; line-height: 1.45; }
+  .hist details summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+  .hist details[open] summary { color: var(--azul); }
+  ul.lista { list-style: none; padding: 0; margin: 0; }
+  ul.lista li { padding: 9px 0; border-bottom: 1px solid var(--linha); font-size: 13.5px; line-height: 1.4; }
+  ul.lista li:last-child { border-bottom: none; }
+  ul.lista time { display: block; color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+  .galeria { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .galeria figure { margin: 0; }
+  .galeria img { width: 100%; border-radius: 6px; border: 1px solid var(--linha); background: #000; display: block; cursor: zoom-in; }
+  .galeria figcaption { font-size: 12px; color: var(--suave); margin-top: 4px; word-break: break-all; }
+  .vazio { color: var(--suave); font-style: italic; font-size: 13.5px; padding: 6px 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+  .kpi { background: var(--trilho); border: 1px solid var(--linha); border-radius: 8px; padding: 10px 14px; }
+  .kpi .numero { font-size: 24px; font-weight: 700; }
+  .msg { white-space: pre-wrap; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+         background: var(--trilho); padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid var(--linha); }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; z-index: 999; }
+  #zoom img { max-width: 95%; max-height: 95%; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  footer { color: var(--suave); font-size: 12px; text-align: center; padding: 24px 16px 40px; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9em; background: var(--trilho); padding: 2px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="conteudo">
+    <h1 id="titulo">Painel de Acompanhamento</h1>
+    <p id="atualizado">Carregando status…</p>
+    <div class="faixa" id="situacao-box">
+      <div class="pulse-dot"></div>
+      <span id="situacao">Inicializando…</span>
+    </div>
+  </div>
+</header>
+
+<main class="conteudo">
+  <div class="grade">
+    <!-- Mensagem de fim de fase / pausa para validação -->
+    <section class="cartao c12" id="cartao-msg" hidden>
+      <h2>Mensagem da IA / Aguardando Teste ou Feedback</h2>
+      <div class="msg" id="mensagem"></div>
+    </section>
+
+    <!-- Progresso Geral -->
+    <section class="cartao c4">
+      <h2>Progresso Geral</h2>
+      <div class="numero" id="geral">0%</div>
+      <div class="rotulo" id="geral-det">0 de 0 tarefas concluídas</div>
+      <div class="barra" style="margin-top:14px"><div id="geral-barra" style="width:0"></div></div>
+    </section>
+
+    <!-- Progresso por Fase -->
+    <section class="cartao c8">
+      <h2>Progresso por Fase / Módulo</h2>
+      <div id="fases"><div class="vazio">Nenhuma fase definida.</div></div>
+    </section>
+
+    <!-- Métricas do Projeto / KPIs -->
+    <section class="cartao c6">
+      <h2>Métricas e Arquivos</h2>
+      <div class="kpis" id="metricas"></div>
+    </section>
+
+    <!-- Escopo / Metas Técnicas -->
+    <section class="cartao c6">
+      <h2>Status Técnico do Projeto</h2>
+      <div class="numero" id="meta-valor" style="font-size:28px;">-</div>
+      <div class="rotulo" id="meta-det">-</div>
+      <div class="barra" id="meta-barra-box" style="margin-top:14px"><div id="meta-barra" style="width:0"></div></div>
+    </section>
+
+    <!-- Tabela de Arquitetura e Conceitos -->
+    <section class="cartao c12" id="cartao-arquitetura" hidden>
+      <h2 id="titulo-arquitetura">Arquitetura e Módulos Entregues</h2>
+      <div class="rolagem"><table>
+        <thead><tr><th>Conceito / Módulo</th><th>O que foi implementado</th><th>Tarefas</th><th>Estado</th></tr></thead>
+        <tbody id="arquitetura-corpo"></tbody>
+      </table></div>
+    </section>
+
+    <!-- Histórias / Tarefas Detalhadas -->
+    <section class="cartao c8">
+      <h2>Histórias de Usuário e Tarefas</h2>
+      <div id="historias"></div>
+    </section>
+
+    <!-- Painel Lateral: Ações e Erros -->
+    <section class="cartao c4">
+      <h2>Últimas Ações</h2>
+      <ul class="lista" id="acoes"></ul>
+
+      <h2 style="margin-top:24px">Erros e Correções</h2>
+      <ul class="lista" id="erros"></ul>
+    </section>
+
+    <!-- Galeria de Capturas de Tela / Evidências -->
+    <section class="cartao c12" id="cartao-galeria" hidden>
+      <h2>Capturas de Tela e Evidências</h2>
+      <div class="galeria" id="galeria"></div>
+    </section>
+  </div>
+</main>
+
+<div id="zoom"><img alt=""></div>
+<footer>
+  Painel sem dependências externas. Atualiza automaticamente a cada 3s via script local.
+</footer>
+
+<script>
+// Mapeamento idêntico aos selos do SaguiOS
+const ESTADOS = {
+  "feito": ["Feito", "s-feito"],
+  "em andamento": ["Em andamento", "s-andamento"],
+  "aguardando teste": ["Aguardando teste", "s-aguardando"],
+  "a fazer": ["A fazer", "s-afazer"],
+  "parcial": ["Parcial", "s-parcial"],
+  "cancelado": ["Cancelado", "s-cancelado"]
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const selo = e => { const [t, c] = ESTADOS[e] || [e, "s-afazer"]; return `<span class="selo ${c}">${esc(t)}</span>`; };
+const dataBR = iso => {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "medium"});
+  } catch(e) { return iso; }
+};
+const num = n => (n || 0).toLocaleString("pt-BR");
+const md = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+function desenhar(s) {
+  if (!s) return;
+
+  const tituloProj = s.titulo || s.projeto || "Painel de Acompanhamento";
+  $("titulo").textContent = tituloProj;
+  document.title = tituloProj + " - Painel";
+  $("atualizado").textContent = "Atualizado em " + (s.atualizado ? dataBR(s.atualizado) : "agora") +
+    (s.historia_atual ? " · história atual: " + s.historia_atual : "");
+  $("situacao").textContent = s.situacao + (s.bloqueio ? " · Bloqueio: " + s.bloqueio : "");
+
+  // Mensagem de fase
+  if (s.mensagem_fase) {
+    $("cartao-msg").hidden = false;
+    $("mensagem").textContent = s.mensagem_fase;
+  } else {
+    $("cartao-msg").hidden = true;
+  }
+
+  // Progresso Geral
+  const hs = s.historias || s.tarefas || [];
+  const principais = hs.filter(h => !h.bonus);
+  const feitas = principais.filter(h => h.estado === "feito" || h.estado === "aguardando teste").length;
+  const pctGeral = s.progresso_geral !== undefined ? s.progresso_geral : (principais.length ? Math.round(100 * feitas / principais.length) : 0);
+  $("geral").textContent = String(pctGeral).replace(".", ",") + "%";
+  $("geral-det").textContent = `${feitas} de ${principais.length} tarefas concluídas` + (hs.some(h => h.bonus) ? " (bônus não contam)" : "");
+  $("geral-barra").style.width = pctGeral + "%";
+
+  // Fases
+  const fases = s.fases || [];
+  if (fases.length) {
+    $("fases").innerHTML = fases.map((f, i) => `
+      <div class="fase">
+        <div class="nome" title="${esc(f.nome)}">${f.numero || (i + 1)}. ${esc(f.nome)} ${f.estado && f.estado !== "a fazer" ? selo(f.estado) : ""}</div>
+        <div class="barra"><div style="width:${f.progresso || 0}%"></div></div>
+        <div class="pct">${String(f.progresso || 0).replace(".", ",")}%</div>
+      </div>`).join("");
+  } else {
+    $("fases").innerHTML = '<div class="vazio">Fase única em andamento.</div>';
+  }
+
+  // Métricas
+  const L = s.linhas || s.metricas || {};
+  const minutos = hs.reduce((a, h) => a + (h.minutos || 0), 0);
+  let metricasItens = [];
+  if (Object.keys(L).length > 0) {
+    for (const [k, v] of Object.entries(L)) {
+      metricasItens.push([k, v]);
+    }
+  } else {
+    metricasItens = [
+      ["Tarefas Feitas", feitas],
+      ["Em Andamento", hs.filter(h => h.estado === "em andamento").length],
+      ["A Fazer", hs.filter(h => h.estado === "a fazer" || !h.estado).length],
+      ["Total Tarefas", hs.length]
+    ];
+  }
+  if (minutos > 0) metricasItens.push(["Minutos de trabalho", minutos]);
+  $("metricas").innerHTML = metricasItens.map(([r, v]) => `
+    <div class="kpi"><div class="numero">${typeof v === 'number' ? num(v) : esc(v)}</div><div class="rotulo">${esc(r)}</div></div>
+  `).join("");
+
+  // Meta Técnica
+  const meta = s.meta_tecnica || s.imagem || null;
+  if (meta) {
+    $("meta-valor").textContent = meta.valor_formatado || (num(meta.bytes_util || 0) + " unidades");
+    $("meta-det").textContent = meta.descricao || "Alinhamento com objetivo técnico";
+    $("meta-barra").style.width = Math.min(100, meta.progresso || 100) + "%";
+  } else {
+    $("meta-valor").textContent = `${feitas}/${principais.length}`;
+    $("meta-det").textContent = `Metas entregues no ciclo atual`;
+    $("meta-barra").style.width = pctGeral + "%";
+  }
+
+  // Arquitetura / Conceitos
+  const arq = s.arquitetura || s.tanenbaum || [];
+  if (arq.length > 0) {
+    $("cartao-arquitetura").hidden = false;
+    if (s.titulo_arquitetura) $("titulo-arquitetura").textContent = s.titulo_arquitetura;
+    $("arquitetura-corpo").innerHTML = arq.map(t =>
+      `<tr><td><strong>${esc(t.conceito)}</strong></td><td>${esc(t.implementa || t.descricao)}</td><td>${esc(t.historias || t.tarefas)}</td><td>${selo(t.estado)}</td></tr>`
+    ).join("");
+  } else {
+    $("cartao-arquitetura").hidden = true;
+  }
+
+  // Histórias / Tarefas
+  let html = "";
+  if (fases.length > 0) {
+    for (const f of fases) {
+      const fNum = f.numero || f.id;
+      const subHs = hs.filter(h => h.fase === fNum);
+      if (!subHs.length) continue;
+      html += `<div class="hist-fase">Fase ${fNum}: ${esc(f.nome)}</div>`;
+      html += subHs.map(renderHistItem).join("");
+    }
+  } else {
+    html = hs.map(renderHistItem).join("");
+  }
+  $("historias").innerHTML = html || '<div class="vazio">Nenhuma história registrada.</div>';
+
+  // Ações
+  const acoes = s.acoes || [];
+  $("acoes").innerHTML = acoes.length ? acoes.slice(0, 15).map(a =>
+    `<li><time>${dataBR(a.data || a.hora)}</time>${md(a.texto)}</li>`).join("") : `<li class="vazio">Nada ainda.</li>`;
+
+  // Erros e correções
+  const erros = s.erros || [];
+  $("erros").innerHTML = erros.length ? erros.slice(0, 10).map(e =>
+    `<li><time>${dataBR(e.data || e.hora)}</time><strong>${md(e.sintoma)}</strong><br>Causa: ${md(e.causa)}<br>Correção: ${md(e.correcao)}</li>`).join("")
+    : `<li class="vazio">Nenhum erro registrado.</li>`;
+
+  // Galeria
+  const capturas = s.capturas || [];
+  if (capturas.length > 0) {
+    $("cartao-galeria").hidden = false;
+    $("galeria").innerHTML = capturas.slice(0, 24).map(c =>
+      `<figure><img loading="lazy" src="../${esc(c.arquivo)}" alt="${esc(c.nome)}"><figcaption>${esc(c.nome)}</figcaption></figure>`).join("");
+  } else {
+    $("cartao-galeria").hidden = true;
+  }
+}
+
+function renderHistItem(h) {
+  const tempo = h.minutos ? `${h.minutos} min` : "";
+  const infoTempo = [
+    tempo,
+    h.fim ? `concluída ${dataBR(h.fim)}` : (h.inicio ? `iniciada ${dataBR(h.inicio)}` : "")
+  ].filter(Boolean).join(" · ");
+
+  return `
+    <div class="hist">
+      <div class="id">${esc(h.id)}</div>
+      <div>
+        <details ${h.estado === 'em andamento' ? 'open' : ''}>
+          <summary>${esc(h.titulo)}</summary>
+          <div class="det">
+            ${h.objetivo ? `<strong>Objetivo:</strong> ${md(h.objetivo)}<br>` : ""}
+            ${h.aceite ? `<strong>Critério de Aceite:</strong> ${md(h.aceite)}<br>` : ""}
+            ${h.resultado ? `<strong>Resultado:</strong> ${md(h.resultado)}` : ""}
+          </div>
+        </details>
+        ${infoTempo ? `<div class="det">${infoTempo}</div>` : ""}
+      </div>
+      <div>${selo(h.estado)}</div>
+    </div>
+  `;
+}
+
+// Zoom de capturas
+document.addEventListener("click", ev => {
+  const z = $("zoom");
+  if (ev.target.matches(".galeria img")) {
+    z.querySelector("img").src = ev.target.src;
+    z.style.display = "flex";
+  } else if (ev.target.closest("#zoom")) {
+    z.style.display = "none";
+  }
+});
+
+// Resolução dinâmica de múltiplos dashboards (index.html -> status.js, index2.html -> status2.js)
+function obterNomeScript() {
+  const match = window.location.pathname.match(/index(\d*)\.html/);
+  const num = (match && match[1]) ? match[1] : "";
+  return "status" + num + ".js";
+}
+
+const scriptAlvo = obterNomeScript();
+function carregar() {
+  const sc = document.createElement("script");
+  sc.src = scriptAlvo + "?t=" + Date.now();
+  sc.onload = () => {
+    const dados = window.PROJECT_STATUS || window.SAGUI_STATUS;
+    desenhar(dados);
+    sc.remove();
+  };
+  sc.onerror = () => {
+    sc.remove();
+    fetch("status.json?t=" + Date.now()).then(r => r.json()).then(desenhar).catch(() => {});
+  };
+  document.head.appendChild(sc);
+}
+
+carregar();
+setInterval(carregar, 3000);
+</script>
+</body>
+</html>

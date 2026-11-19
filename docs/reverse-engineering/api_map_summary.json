@@ -1,0 +1,308 @@
+{
+  "/dashboard": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "counters": {
+        "leads": 77,
+        "tickets": 0,
+        "npsScore": 0,
+        "percRating": 0,
+        "waitRating": 0,
+        "withRating": 0,
+        "avgWaitTime": null,
+        "activeTickets": 0,
+        "supportGroups": 0,
+        "withoutRating": 0,
+        "avgSupportTime": 0,
+        "npsPassivePerc": 0,
+        "passiveTickets": 0,
+        "supportPending": 1,
+        "supportFinished": 0,
+        "npsPromotersPerc": 0,
+        "supportHappening": 2,
+        "npsDetractorsPerc": 0
+      },
+      "attendants": [
+        {
+          "id": 175,
+          "name": "alaxricardsilva",
+          "online": true,
+          "rating": 0,
+          "tickets": 0,
+          "avgWaitTime": 0,
+          "countRating": 0,
+          "avgSupportTime": 0
+        }
+      ]
+    }
+  },
+  "/dashboard/ticketsDay": {
+    "status": 500,
+    "error": "{\"status\":\"error\",\"message\":\"Erro interno do servidor ao buscar relat\u00f3rio di\u00e1rio\"}"
+  },
+  "/dashboard/operator": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /dashboard/operator</pre>\n</body>\n</html>\n"
+  },
+  "/contacts": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "contacts": [
+        {
+          "urlPicture": null,
+          "id": 12032,
+          "name": "Ana Demo",
+          "number": "55000000001180",
+          "email": "ana.demo.180@example.invalid",
+          "birthDate": null,
+          "isGroup": false,
+          "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=ana-demo",
+          "active": true,
+          "companyId": 180,
+          "channel": "whatsapp",
+          "tags": [],
+          "extraInfo": [],
+          "contactWallets": [],
+          "ticketLists": [],
+          "pipelineStage": null,
+          "crmSource": null
+        },
+        {
+          "urlPicture": null,
+          "id": 12033,
+          "name": "Bruno Demo",
+          "number": "55000000002180",
+          "email": "bruno.demo.180@example.invalid",
+          "birthDate": null,
+          "isGroup": false,
+          "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=bruno-demo",
+          "active": true,
+          "companyId": 180,
+          "channel": "whatsapp",
+          "tags": [],
+          "extraInfo": [],
+          "contactWallets": [],
+          "ticketLists": [],
+          "pipelineStage": null,
+          "crmSource": null
+        },
+        {
+          "urlPicture": null,
+          "id": 12034,
+          "name": "Carla Demo",
+          "number": "55000000003180",
+          "email": "carla.demo.180@example.invalid",
+          "birthDate": null,
+          "isGroup": false,
+          "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=carla-demo",
+          "active": true,
+          "companyId": 180,
+          "channel": "whatsapp",
+          "tags": [],
+          "extraInfo": [],
+          "contactWallets": [],
+          "ticketLists": [],
+          "pipelineStage": null,
+          "crmSource": null
+        }
+      ],
+      "count": 3,
+      "hasMore": false
+    }
+  },
+  "/contacts/list": {
+    "status": 200,
+    "data_type": "list",
+    "sample": "[{'urlPicture': None, 'id': 12032, 'name': 'Ana Demo', 'number': '55000000001180', 'email': 'ana.demo.180@example.invalid', 'profilePicUrl': 'https://api.dicebear.com/7.x/shapes/svg?seed=ana-demo', 'isGroup': False, 'disableBot': False, 'acceptAudioMessage': True, 'active': True, 'channel': 'whatsapp', 'attribution': None, 'birthDate': None, 'companyId': 180, 'remoteJid': None, 'lid': None, 'lgpdAcceptedAt': None, 'pictureUpdated': False, 'whatsappId': 530, 'createdAt': '2026-11-06T15:12:33.629Z', 'updatedAt': '2026-11-06T15:12:33.629Z', 'tags': []}, {'urlPicture': None, 'id': 12033, 'name': 'Bruno Demo', 'number': '55000000002180', 'email': 'bruno.demo.180@example.invalid', 'profilePicUrl': 'https://api.dicebear.com/7.x/shapes/svg?seed=bruno-demo', 'isGroup': False, 'disableBot': False, 'acceptAudioMessage': True, 'active': True, 'channel': 'whatsapp', 'attribution': None, 'birthDate': None, 'companyId': 180, 'remoteJid': None, 'lid': None, 'lgpdAcceptedAt': None, 'pictureUpdated': False, 'whatsappId': 530, 'createdAt': '2026-11-06T15:12:35.173Z', 'updatedAt': '2026-11-06T15:12:35.173Z', 'tags': []}, {'urlPicture': None, 'id': 12034, 'name': 'Carla Demo', 'number': '55000000003180', 'email': 'carla.demo.180@example.invalid', 'profilePicUrl': 'https://api.dicebear.com/7.x/shapes/svg?seed=carla-demo', 'isGroup': False, 'disableBot': False, 'acceptAudioMessage': True, 'active': True, 'channel': 'whatsapp', 'attribution': None, 'birthDate': None, 'companyId': 180, 'remoteJid': N"
+  },
+  "/tickets": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": "{'tickets': [{'id': 5614, 'uuid': '435ef565-2ac3-4e5a-a2fc-2bd26c808425', 'userId': 175, 'queueId': None, 'whatsappId': 530, 'isGroup': False, 'channel': 'whatsapp', 'status': 'open', 'contactId': 12034, 'useIntegration': False, 'isBot': False, 'lastMessage': 'Perfeito! Vou preparar a proposta de demonstra\u00e7\u00e3o.', 'fromMe': False, 'updatedAt': '2026-11-06T15:12:36.701Z', 'unreadMessages': 1, 'dataWebhook': None, 'hasAgentMessage': False, 'contact': {'urlPicture': None, 'id': 12034, 'name': 'Carla Demo', 'number': '55000000003180', 'email': 'carla.demo.180@example.invalid', 'profilePicUrl': 'https://api.dicebear.com/7.x/shapes/svg?seed=carla-demo', 'acceptAudioMessage': True, 'active': True, 'companyId': 180, 'isGroup': False, 'remoteJid': None, 'extraInfo': [], 'tags': [], 'contactWallets': [], 'ticketLists': [], 'pipelineStage': None}, 'queue': None, 'user': {'id': 175, 'name': 'alaxricardsilva'}, 'tags': [{'id': 661, 'name': 'Demo Pronto', 'color': '#22C55E', 'TicketTag': {'ticketId': 5614, 'tagId': 661, 'createdAt': '2026-11-06T15:12:36.985Z', 'updatedAt': '2026-11-06T15:12:36.985Z'}}], 'whatsapp': {'id': 530, 'name': 'Demo WhatsApp Web 180', 'expiresTicket': 0, 'groupAsTicket': 'disabled', 'color': '', 'channel': 'whatsapp', 'status': 'DISCONNECTED', 'promptId': None, 'anthropicMultiAgentId': None, 'agentDisabled': False}}, {'id': 5613, 'uuid': 'b7eda2d2-16ce-4395-8d36-b5f93626500b', 'userId': None, 'queueId': None, 'whatsappId': 530, 'isGroup': False, 'channel': 'whatsapp'"
+  },
+  "/tickets?pageNumber=1&status=open": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": "{'tickets': [{'id': 5614, 'uuid': '435ef565-2ac3-4e5a-a2fc-2bd26c808425', 'userId': 175, 'queueId': None, 'whatsappId': 530, 'isGroup': False, 'channel': 'whatsapp', 'status': 'open', 'contactId': 12034, 'useIntegration': False, 'isBot': False, 'lastMessage': 'Perfeito! Vou preparar a proposta de demonstra\u00e7\u00e3o.', 'fromMe': False, 'updatedAt': '2026-11-06T15:12:36.701Z', 'unreadMessages': 1, 'dataWebhook': None, 'hasAgentMessage': False, 'contact': {'urlPicture': None, 'id': 12034, 'name': 'Carla Demo', 'number': '55000000003180', 'email': 'carla.demo.180@example.invalid', 'profilePicUrl': 'https://api.dicebear.com/7.x/shapes/svg?seed=carla-demo', 'acceptAudioMessage': True, 'active': True, 'companyId': 180, 'isGroup': False, 'remoteJid': None, 'extraInfo': [], 'tags': [], 'contactWallets': [], 'ticketLists': [], 'pipelineStage': None}, 'queue': None, 'user': {'id': 175, 'name': 'alaxricardsilva'}, 'tags': [{'id': 661, 'name': 'Demo Pronto', 'color': '#22C55E', 'TicketTag': {'ticketId': 5614, 'tagId': 661, 'createdAt': '2026-11-06T15:12:36.985Z', 'updatedAt': '2026-11-06T15:12:36.985Z'}}], 'whatsapp': {'id': 530, 'name': 'Demo WhatsApp Web 180', 'expiresTicket': 0, 'groupAsTicket': 'disabled', 'color': '', 'channel': 'whatsapp', 'status': 'DISCONNECTED', 'promptId': None, 'anthropicMultiAgentId': None, 'agentDisabled': False}}, {'id': 5612, 'uuid': 'bd45eefe-b917-4a22-98af-2ed063c6c731', 'userId': 175, 'queueId': None, 'whatsappId': 530, 'isGroup': False, 'channel': 'whatsapp',"
+  },
+  "/whatsapp": {
+    "status": 200,
+    "data_type": "list",
+    "sample": "[{'id': 530, 'name': 'Demo WhatsApp Web 180', 'session': None, 'qrcode': None, 'status': 'DISCONNECTED', 'battery': None, 'plugged': None, 'retries': 0, 'number': None, 'greetingMessage': '', 'greetingMediaAttachment': None, 'farewellMessage': '', 'complationMessage': '', 'outOfHoursMessage': '', 'sendQueueEntryMessage': 'inherit', 'queueEntryMessage': '', 'queuesEnabled': True, 'sendGreetingMessage': False, 'sendFarewellMessage': False, 'provider': 'stable', 'isDefault': True, 'allowGroup': False, 'companyId': 180, 'token': '7f81cd04-0466-46b7-a1c5-9c861c8b2ab4', 'facebookUserId': None, 'facebookUserToken': None, 'facebookPageUserId': None, 'tokenMeta': None, 'channel': 'whatsapp', 'maxUseBotQueues': 3, 'timeUseBotQueues': '0', 'expiresTicket': 0, 'timeSendQueue': 0, 'sendIdQueue': None, 'timeInactiveMessage': '', 'inactiveMessage': '', 'ratingMessage': None, 'maxUseBotQueuesNPS': 0, 'expiresTicketNPS': '', 'whenExpiresTicket': '', 'expiresInactiveMessage': None, 'groupAsTicket': 'disabled', 'importOldMessages': None, 'importRecentMessages': None, 'statusImportMessages': None, 'closedTicketsPostImported': None, 'importOldMessagesGroups': None, 'timeCreateNewTicket': None, 'integrationId': None, 'integrationTypeId': None, 'schedules': [], 'promptId': None, 'anthropicMultiAgentId': None, 'collectiveVacationMessage': None, 'collectiveVacationStart': None, 'collectiveVacationEnd': None, 'queueIdImportMessages': None, 'phone_number_id': None, 'waba_id': None, 'send_token': None, "
+  },
+  "/queues": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /queues</pre>\n</body>\n</html>\n"
+  },
+  "/users": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "users": [
+        {
+          "name": "alaxricardsilva",
+          "id": 175,
+          "email": "alaxricardsilva@gmail.com",
+          "companyId": 180,
+          "profile": "admin",
+          "online": true,
+          "startWork": "00:00",
+          "endWork": "23:59",
+          "profileImage": null,
+          "allowSeeMessagesInPendingTickets": "enabled",
+          "queues": [],
+          "company": {
+            "id": 180,
+            "name": "Teste alaxricardsilva #011a3c",
+            "dueDate": "2026-11-07T03:00:00.000Z",
+            "document": ""
+          }
+        }
+      ],
+      "count": 1,
+      "hasMore": false
+    }
+  },
+  "/tags": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "tags": [],
+      "count": 0,
+      "hasMore": false
+    }
+  },
+  "/kanban": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /kanban</pre>\n</body>\n</html>\n"
+  },
+  "/kanban/lanes": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /kanban/lanes</pre>\n</body>\n</html>\n"
+  },
+  "/crm/pipelines": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /crm/pipelines</pre>\n</body>\n</html>\n"
+  },
+  "/crm/leads": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /crm/leads</pre>\n</body>\n</html>\n"
+  },
+  "/campaign": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /campaign</pre>\n</body>\n</html>\n"
+  },
+  "/campaigns": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "records": [],
+      "count": 0,
+      "hasMore": false,
+      "totalPages": 0,
+      "currentPage": 1,
+      "pageSize": 10
+    }
+  },
+  "/flowbuilder": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "flows": []
+    }
+  },
+  "/flowbuilder/flows": {
+    "status": 200,
+    "text": ""
+  },
+  "/flow": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /flow</pre>\n</body>\n</html>\n"
+  },
+  "/flows": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /flows</pre>\n</body>\n</html>\n"
+  },
+  "/settings": {
+    "status": 200,
+    "data_type": "list",
+    "sample": []
+  },
+  "/prompts": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /prompts</pre>\n</body>\n</html>\n"
+  },
+  "/ai-brain": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /ai-brain</pre>\n</body>\n</html>\n"
+  },
+  "/ai-brain/agents": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /ai-brain/agents</pre>\n</body>\n</html>\n"
+  },
+  "/ai-brain/models": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /ai-brain/models</pre>\n</body>\n</html>\n"
+  },
+  "/ai-brain/chat": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /ai-brain/chat</pre>\n</body>\n</html>\n"
+  },
+  "/integrations": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /integrations</pre>\n</body>\n</html>\n"
+  },
+  "/plans": {
+    "status": 403,
+    "error": "{\"error\":\"ERR_NO_PERMISSION\"}"
+  },
+  "/invoices": {
+    "status": 403,
+    "error": "{\"error\":\"ERR_NO_PERMISSION\"}"
+  },
+  "/subscriptions": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /subscriptions</pre>\n</body>\n</html>\n"
+  },
+  "/quickMessages": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /quickMessages</pre>\n</body>\n</html>\n"
+  },
+  "/schedules": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": "{'schedules': [{'id': 432, 'body': 'Demonstra\u00e7\u00e3o do produto (demo)', 'sendAt': '2026-11-09T15:12:43.736Z', 'sentAt': None, 'contactId': None, 'ticketId': None, 'userId': 175, 'companyId': 180, 'status': 'PENDENTE', 'ticketUserId': None, 'queueId': None, 'statusTicket': 'closed', 'openTicket': 'disabled', 'mediaPath': None, 'mediaName': None, 'whatsappId': None, 'intervalo': 1, 'valorIntervalo': 0, 'enviarQuantasVezes': 1, 'tipoDias': 4, 'contadorEnvio': 0, 'assinar': False, 'reminderDate': None, 'reminderMessage': None, 'reminderSentAt': None, 'reminderStatus': None, 'createdAt': '2026-11-06T15:12:43.736Z', 'updatedAt': '2026-11-06T15:12:43.736Z', 'contact': None, 'user': {'id': 175, 'name': 'alaxricardsilva'}, 'whatsapp': None}, {'id': 431, 'body': 'Follow-up (demo)', 'sendAt': '2026-11-08T15:12:43.463Z', 'sentAt': None, 'contactId': None, 'ticketId': None, 'userId': 175, 'companyId': 180, 'status': 'PENDENTE', 'ticketUserId': None, 'queueId': None, 'statusTicket': 'closed', 'openTicket': 'disabled', 'mediaPath': None, 'mediaName': None, 'whatsappId': None, 'intervalo': 1, 'valorIntervalo': 0, 'enviarQuantasVezes': 1, 'tipoDias': 4, 'contadorEnvio': 0, 'assinar': False, 'reminderDate': None, 'reminderMessage': None, 'reminderSentAt': None, 'reminderStatus': None, 'createdAt': '2026-11-06T15:12:43.464Z', 'updatedAt': '2026-11-06T15:12:43.464Z', 'contact': None, 'user': {'id': 175, 'name': 'alaxricardsilva'}, 'whatsapp': None}, {'id': 430, 'body': 'Reuni\u00e3o comercial (demo)', '"
+  },
+  "/wallets": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /wallets</pre>\n</body>\n</html>\n"
+  },
+  "/files": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "files": [],
+      "count": 0,
+      "hasMore": false
+    }
+  },
+  "/chat": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /chat</pre>\n</body>\n</html>\n"
+  },
+  "/chats": {
+    "status": 200,
+    "data_type": "dict",
+    "sample": {
+      "records": [],
+      "count": 0,
+      "hasMore": false
+    }
+  },
+  "/api/v1/crm": {
+    "status": 404,
+    "error": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/v1/crm</pre>\n</body>\n</html>\n"
+  }
+}

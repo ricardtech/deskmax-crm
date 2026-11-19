@@ -1,0 +1,140 @@
+{
+  "tickets": [
+    {
+      "id": 5614,
+      "uuid": "435ef565-2ac3-4e5a-a2fc-2bd26c808425",
+      "userId": 175,
+      "queueId": null,
+      "whatsappId": 530,
+      "isGroup": false,
+      "channel": "whatsapp",
+      "status": "open",
+      "contactId": 12034,
+      "useIntegration": false,
+      "isBot": false,
+      "lastMessage": "Perfeito! Vou preparar a proposta de demonstra\u00e7\u00e3o.",
+      "fromMe": false,
+      "updatedAt": "2026-11-06T15:12:36.701Z",
+      "unreadMessages": 1,
+      "dataWebhook": null,
+      "hasAgentMessage": false,
+      "contact": {
+        "urlPicture": null,
+        "id": 12034,
+        "name": "Carla Demo",
+        "number": "55000000003180",
+        "email": "carla.demo.180@example.invalid",
+        "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=carla-demo",
+        "acceptAudioMessage": true,
+        "active": true,
+        "companyId": 180,
+        "isGroup": false,
+        "remoteJid": null,
+        "extraInfo": [],
+        "tags": [],
+        "contactWallets": [],
+        "ticketLists": [],
+        "pipelineStage": null
+      },
+      "queue": null,
+      "user": {
+        "id": 175,
+        "name": "alaxricardsilva"
+      },
+      "tags": [
+        {
+          "id": 661,
+          "name": "Demo Pronto",
+          "color": "#22C55E",
+          "TicketTag": {
+            "ticketId": 5614,
+            "tagId": 661,
+            "createdAt": "2026-11-06T15:12:36.985Z",
+            "updatedAt": "2026-11-06T15:12:36.985Z"
+          }
+        }
+      ],
+      "whatsapp": {
+        "id": 530,
+        "name": "Demo WhatsApp Web 180",
+        "expiresTicket": 0,
+        "groupAsTicket": "disabled",
+        "color": "",
+        "channel": "whatsapp",
+        "status": "DISCONNECTED",
+        "promptId": null,
+        "anthropicMultiAgentId": null,
+        "agentDisabled": false
+      }
+    },
+    {
+      "id": 5612,
+      "uuid": "bd45eefe-b917-4a22-98af-2ed063c6c731",
+      "userId": 175,
+      "queueId": null,
+      "whatsappId": 530,
+      "isGroup": false,
+      "channel": "whatsapp",
+      "status": "open",
+      "contactId": 12032,
+      "useIntegration": false,
+      "isBot": false,
+      "lastMessage": "Sim, por favor.",
+      "fromMe": false,
+      "updatedAt": "2026-11-06T15:12:33.909Z",
+      "unreadMessages": 2,
+      "dataWebhook": null,
+      "hasAgentMessage": false,
+      "contact": {
+        "urlPicture": null,
+        "id": 12032,
+        "name": "Ana Demo",
+        "number": "55000000001180",
+        "email": "ana.demo.180@example.invalid",
+        "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=ana-demo",
+        "acceptAudioMessage": true,
+        "active": true,
+        "companyId": 180,
+        "isGroup": false,
+        "remoteJid": null,
+        "extraInfo": [],
+        "tags": [],
+        "contactWallets": [],
+        "ticketLists": [],
+        "pipelineStage": null
+      },
+      "queue": null,
+      "user": {
+        "id": 175,
+        "name": "alaxricardsilva"
+      },
+      "tags": [
+        {
+          "id": 659,
+          "name": "Demo Interesse",
+          "color": "#0D9488",
+          "TicketTag": {
+            "ticketId": 5612,
+            "tagId": 659,
+            "createdAt": "2026-11-06T15:12:34.194Z",
+            "updatedAt": "2026-11-06T15:12:34.194Z"
+          }
+        }
+      ],
+      "whatsapp": {
+        "id": 530,
+        "name": "Demo WhatsApp Web 180",
+        "expiresTicket": 0,
+        "groupAsTicket": "disabled",
+        "color": "",
+        "channel": "whatsapp",
+        "status": "DISCONNECTED",
+        "promptId": null,
+        "anthropicMultiAgentId": null,
+        "agentDisabled": false
+      }
+    }
+  ],
+  "count": 2,
+  "hasMore": false
+}

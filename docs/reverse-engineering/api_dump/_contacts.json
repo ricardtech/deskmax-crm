@@ -1,0 +1,63 @@
+{
+  "contacts": [
+    {
+      "urlPicture": null,
+      "id": 12032,
+      "name": "Ana Demo",
+      "number": "55000000001180",
+      "email": "ana.demo.180@example.invalid",
+      "birthDate": null,
+      "isGroup": false,
+      "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=ana-demo",
+      "active": true,
+      "companyId": 180,
+      "channel": "whatsapp",
+      "tags": [],
+      "extraInfo": [],
+      "contactWallets": [],
+      "ticketLists": [],
+      "pipelineStage": null,
+      "crmSource": null
+    },
+    {
+      "urlPicture": null,
+      "id": 12033,
+      "name": "Bruno Demo",
+      "number": "55000000002180",
+      "email": "bruno.demo.180@example.invalid",
+      "birthDate": null,
+      "isGroup": false,
+      "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=bruno-demo",
+      "active": true,
+      "companyId": 180,
+      "channel": "whatsapp",
+      "tags": [],
+      "extraInfo": [],
+      "contactWallets": [],
+      "ticketLists": [],
+      "pipelineStage": null,
+      "crmSource": null
+    },
+    {
+      "urlPicture": null,
+      "id": 12034,
+      "name": "Carla Demo",
+      "number": "55000000003180",
+      "email": "carla.demo.180@example.invalid",
+      "birthDate": null,
+      "isGroup": false,
+      "profilePicUrl": "https://api.dicebear.com/7.x/shapes/svg?seed=carla-demo",
+      "active": true,
+      "companyId": 180,
+      "channel": "whatsapp",
+      "tags": [],
+      "extraInfo": [],
+      "contactWallets": [],
+      "ticketLists": [],
+      "pipelineStage": null,
+      "crmSource": null
+    }
+  ],
+  "count": 3,
+  "hasMore": false
+}
