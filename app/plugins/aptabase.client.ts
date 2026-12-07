@@ -1,8 +1,16 @@
 import { inicializarTelemetria, registrarErroAplicativo } from '~/utils/telemetry';
 
 export default defineNuxtPlugin((nuxtApp) => {
-  // 1. Inicializar cliente Aptabase
+  // 1. Inicializar cliente Aptabase e registrar acesso inicial com Referrer e Página
   inicializarTelemetria();
+  if (typeof window !== 'undefined') {
+    import('~/utils/telemetry').then(({ registrarEvento }) => {
+      registrarEvento('Acesso ao DeskMax CRM', {
+        'Página': window.location.pathname,
+        'Referrer': document.referrer || '',
+      }).catch(() => {});
+    }).catch(() => {});
+  }
 
   // 2. Interceptar erros do Vue 3 e enviar diretamente para a aba "Erros e Falhas" do Aptabase
   nuxtApp.vueApp.config.errorHandler = (error, instance, info) => {

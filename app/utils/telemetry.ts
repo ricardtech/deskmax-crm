@@ -3,7 +3,7 @@ import { detectClientDevice } from './deviceDetector';
 
 const DEFAULT_APP_KEY = 'A-SH-7491729241';
 const DEFAULT_HOST = 'https://telemetry.ricardtech.top';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 
 let isInitialized = false;
 let currentAppKey = DEFAULT_APP_KEY;

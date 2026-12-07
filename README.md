@@ -1,4 +1,4 @@
-# Nuxt Minimal Starter
+# DeskMax CRM (v1.0.1)
 
 <!-- ricardtech-metrics:start -->
 <p align="center">
@@ -8,7 +8,7 @@
 </p>
 <!-- ricardtech-metrics:end -->
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+CRM multi-canal com automação de WhatsApp, Kanban, Fluxos e Telemetria integrada ao Aptabase (`Referrer` e `Página`).
 
 ## Setup
 
