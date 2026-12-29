@@ -338,3 +338,17 @@ func (r *PostgresRepository) CreateUser(ctx context.Context, user User) (User, e
 	}
 	return user, nil
 }
+
+func (r *PostgresRepository) UpdatePasswordHash(ctx context.Context, tenantID, userID, passwordHash string) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE users SET password_hash = $1, updated_at = NOW()
+		WHERE id = $2::uuid AND tenant_id = $3::uuid AND active = true`,
+		passwordHash, userID, tenantID)
+	if err != nil {
+		return fmt.Errorf("atualizar senha: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

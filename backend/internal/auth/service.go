@@ -307,3 +307,28 @@ func validateEmail(email string) error {
 	}
 	return nil
 }
+
+func (s *Service) ChangePassword(ctx context.Context, tenantID, userID, currentPassword, newPassword string) error {
+	if len(newPassword) < 8 {
+		return validationErrorf("nova senha deve ter pelo menos 8 caracteres")
+	}
+	u, err := s.repo.FindUserByID(ctx, tenantID, userID)
+	if err != nil {
+		return err
+	}
+	ok, err := VerifyPassword(currentPassword, u.PasswordHash, s.pepper)
+	if err != nil || !ok {
+		return ErrInvalidCredentials
+	}
+	hash, err := HashPassword(newPassword, s.pepper)
+	if err != nil {
+		return err
+	}
+	updater, ok := s.repo.(interface {
+		UpdatePasswordHash(ctx context.Context, tenantID, userID, passwordHash string) error
+	})
+	if !ok {
+		return errors.New("repositório não suporta atualização de senha")
+	}
+	return updater.UpdatePasswordHash(ctx, tenantID, userID, hash)
+}

@@ -404,3 +404,31 @@ func decodeJSONBody(w http.ResponseWriter, r *http.Request, maxBytes int64, dst 
 	}
 	return nil
 }
+
+func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	changer, ok := s.authSvc.(interface {
+		ChangePassword(ctx context.Context, tenantID, userID, currentPassword, newPassword string) error
+	})
+	if !ok {
+		writeError(w, http.StatusNotImplemented, "not_implemented", "alteração de senha indisponível")
+		return
+	}
+	var req struct {
+		CurrentPassword string `json:"currentPassword"`
+		NewPassword     string `json:"newPassword"`
+	}
+	if err := decodeJSONBody(w, r, maxAuthBodyBytes, &req, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "corpo JSON inválido")
+		return
+	}
+	if err := changer.ChangePassword(r.Context(), p.Tenant.ID, p.User.ID, req.CurrentPassword, req.NewPassword); err != nil {
+		s.writeAuthError(w, err, "não foi possível alterar a senha")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}

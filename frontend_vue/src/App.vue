@@ -96,5 +96,5 @@ onMounted(() => {
     </div>
   </div>
 
-  <DeskMaxWorkspace v-else />
+  <DeskMaxWorkspace v-else :session="session" />
 </template>

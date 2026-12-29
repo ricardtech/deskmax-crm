@@ -3,6 +3,7 @@ package httpapi
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"context"
 	"fmt"
 	"net/http"
 	"os"
@@ -92,9 +93,10 @@ func (s *Server) handleEvolutionWebhook(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var instanceID, tenantID string
+	var instanceAIEnabled bool
 	err := s.crm.Pool.QueryRow(r.Context(), `
-		SELECT id::text, tenant_id::text FROM whatsapp_instances WHERE instance_key = $1 LIMIT 1`,
-		strings.TrimSpace(body.Instance)).Scan(&instanceID, &tenantID)
+		SELECT id::text, tenant_id::text, is_ai_enabled FROM whatsapp_instances WHERE instance_key = $1 LIMIT 1`,
+		strings.TrimSpace(body.Instance)).Scan(&instanceID, &tenantID, &instanceAIEnabled)
 	if err != nil {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "skipped", "reason": "Instance not registered"})
 		return
@@ -173,13 +175,15 @@ func (s *Server) handleEvolutionWebhook(w http.ResponseWriter, r *http.Request) 
 		}
 
 		var ticketID string
-		err = s.crm.Pool.QueryRow(r.Context(), `SELECT id::text FROM tickets WHERE tenant_id = $1::uuid AND contact_id = $2::uuid AND status != 'closed' ORDER BY created_at DESC LIMIT 1`, tenantID, contactID).Scan(&ticketID)
+		var ticketAIHandled bool
+		err = s.crm.Pool.QueryRow(r.Context(), `SELECT id::text, is_ai_handled FROM tickets WHERE tenant_id = $1::uuid AND contact_id = $2::uuid AND status != 'closed' ORDER BY created_at DESC LIMIT 1`, tenantID, contactID).Scan(&ticketID, &ticketAIHandled)
 		if err != nil {
 			protocol := fmt.Sprintf("DM-%d", time.Now().Unix())
+			ticketAIHandled = instanceAIEnabled
 			_ = s.crm.Pool.QueryRow(r.Context(), `
-				INSERT INTO tickets (tenant_id, contact_id, whatsapp_id, protocol, status, last_message, last_message_at, unread_messages)
-				VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'pending', $5, NOW(), 1)
-				RETURNING id::text`, tenantID, contactID, instanceID, protocol, text).Scan(&ticketID)
+				INSERT INTO tickets (tenant_id, contact_id, whatsapp_id, protocol, status, last_message, last_message_at, unread_messages, is_ai_handled)
+				VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'pending', $5, NOW(), 1, $6)
+				RETURNING id::text`, tenantID, contactID, instanceID, protocol, text, ticketAIHandled).Scan(&ticketID)
 		} else {
 			_, _ = s.crm.Pool.Exec(r.Context(), `
 				UPDATE tickets SET last_message = $1, last_message_at = NOW(), unread_messages = unread_messages + 1, updated_at = NOW()
@@ -197,6 +201,30 @@ func (s *Server) handleEvolutionWebhook(w http.ResponseWriter, r *http.Request) 
 			"contactName": pushName,
 			"body":        text,
 		})
+
+		if !msgData.Key.FromMe && !optOut && (instanceAIEnabled || ticketAIHandled) && s.crm.GeminiAPIKey != "" {
+			instKey := strings.TrimSpace(body.Instance)
+			go func(tID, cID, tkID, name, num, q, ik string) {
+				aiCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+				defer cancel()
+				reply, source, _ := s.generateRAGReply(aiCtx, tID, name, q)
+				if strings.TrimSpace(reply) == "" {
+					return
+				}
+				sentID, sendErr := s.crm.Evolution.SendText(aiCtx, ik, num, reply, 1200)
+				if sendErr != nil {
+					s.logger.Warn("falha ao enviar auto-resposta IA", "erro", sendErr)
+					return
+				}
+				meta, _ := json.Marshal(map[string]string{"source": source, "engine": "gemini-2.5-flash+rag"})
+				_, _ = s.crm.Pool.Exec(aiCtx, `
+					INSERT INTO messages (tenant_id, ticket_id, contact_id, message_id, from_me, body, media_type, status, is_ai_generated, ai_metadata)
+					VALUES ($1::uuid, $2::uuid, $3::uuid, $4, true, $5, 'chat', 'sent', true, $6::jsonb)`,
+					tID, tkID, cID, sentID, reply, string(meta))
+				_, _ = s.crm.Pool.Exec(aiCtx, `UPDATE tickets SET last_message = $1, last_message_at = NOW(), updated_at = NOW() WHERE id = $2::uuid`, reply, tkID)
+				s.crm.Hub.Emit("message:new", tID, map[string]any{"ticketId": tkID, "contactName": name, "body": reply, "fromMe": true, "isAiGenerated": true})
+			}(tenantID, contactID, ticketID, pushName, rawNumber, text, instKey)
+		}
 	}
 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

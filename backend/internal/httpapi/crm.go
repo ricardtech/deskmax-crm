@@ -730,15 +730,16 @@ func (s *Server) handleAIAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	question := strings.TrimSpace(req.Message)
-	contactName := defaultString(req.ContactName, "cliente")
+	reply, primarySource, engine := s.generateRAGReply(r.Context(), p.Tenant.ID, defaultString(req.ContactName, "cliente"), strings.TrimSpace(req.Message))
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "response": map[string]any{"reply": reply, "source": primarySource, "engine": engine}})
+}
 
-	// Busca RAG multi-tenant na base de conhecimento
-	rows, err := s.crm.Pool.Query(r.Context(), `
+func (s *Server) generateRAGReply(ctx context.Context, tenantID, contactName, question string) (string, string, string) {
+	rows, err := s.crm.Pool.Query(ctx, `
 		SELECT id::text, title, content FROM knowledge_documents
 		WHERE tenant_id = $1::uuid AND is_active = true
 		ORDER BY (CASE WHEN content ILIKE $2 OR title ILIKE $2 THEN 1 ELSE 0 END) DESC, hit_count DESC, updated_at DESC
-		LIMIT 3`, p.Tenant.ID, "%"+question+"%")
+		LIMIT 3`, tenantID, "%"+question+"%")
 
 	var ragParts []string
 	var primarySource string
@@ -757,7 +758,7 @@ func (s *Server) handleAIAsk(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(matchedIDs) > 0 {
-		_, _ = s.crm.Pool.Exec(r.Context(), `UPDATE knowledge_documents SET hit_count = hit_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid`, p.Tenant.ID, matchedIDs[0])
+		_, _ = s.crm.Pool.Exec(ctx, `UPDATE knowledge_documents SET hit_count = hit_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid`, tenantID, matchedIDs[0])
 	}
 
 	if s.crm.GeminiAPIKey != "" {
@@ -766,16 +767,8 @@ func (s *Server) handleAIAsk(w http.ResponseWriter, r *http.Request) {
 			ragContext = strings.Join(ragParts, "\n\n")
 		}
 		prompt := fmt.Sprintf("Você é o assistente de atendimento do DeskMax CRM. Responda em português do Brasil de forma objetiva, educada e precisa para %s, usando exclusivamente o contexto da base de conhecimento abaixo quando aplicável.\n\nCONTEXTO RAG:\n%s\n\nPERGUNTA DO CLIENTE:\n%s", contactName, ragContext, question)
-		if geminiReply, gErr := s.callGeminiGenerate(r.Context(), prompt); gErr == nil && geminiReply != "" {
-			writeJSON(w, http.StatusOK, map[string]any{
-				"success": true,
-				"response": map[string]any{
-					"reply":  geminiReply,
-					"source": primarySource,
-					"engine": "gemini-2.5-flash+rag",
-				},
-			})
-			return
+		if geminiReply, gErr := s.callGeminiGenerate(ctx, prompt); gErr == nil && geminiReply != "" {
+			return geminiReply, primarySource, "gemini-2.5-flash+rag"
 		}
 	}
 
@@ -783,7 +776,7 @@ func (s *Server) handleAIAsk(w http.ResponseWriter, r *http.Request) {
 	if len(ragParts) > 0 {
 		reply = ragParts[0]
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"success": true, "response": map[string]any{"reply": reply, "source": primarySource, "engine": "rag-local"}})
+	return reply, primarySource, "rag-local"
 }
 
 func (s *Server) callGeminiGenerate(ctx context.Context, prompt string) (string, error) {
