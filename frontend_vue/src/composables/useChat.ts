@@ -275,14 +275,14 @@ export function useChat() {
     isGeneratingAi.value = true;
     try {
       const lastClientMsg = messages.value.slice().reverse().find((m) => !m.fromMe)?.body || currentTicket.value.lastMessage || 'Olá';
-      const res = await apiFetch<{ success: boolean; response: { text: string } }>('/api/ai/ask', {
+      const res = await apiFetch<{ success: boolean; response: { reply?: string; text?: string } }>('/api/ai/ask', {
         method: 'POST',
         body: {
           message: lastClientMsg,
           contactName: currentTicket.value.contact.name,
         },
       });
-      return res.response?.text || '';
+      return res.response?.reply || res.response?.text || '';
     } catch (err) {
       console.error('Erro ao gerar sugestão de IA:', err);
       return '';

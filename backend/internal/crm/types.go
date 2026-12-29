@@ -130,3 +130,63 @@ type KnowledgeDoc struct {
 	CreatedAt time.Time       `json:"createdAt"`
 	UpdatedAt time.Time       `json:"updatedAt"`
 }
+
+type ContactItem struct {
+	ID         string          `json:"id"`
+	TenantID   string          `json:"tenantId"`
+	Name       string          `json:"name"`
+	Number     string          `json:"number"`
+	Email      *string         `json:"email,omitempty"`
+	Document   *string         `json:"document,omitempty"`
+	OptOut     bool            `json:"optOut"`
+	Tags       json.RawMessage `json:"tags"`
+	ExtraInfo  json.RawMessage `json:"extraInfo,omitempty"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	UpdatedAt  time.Time       `json:"updatedAt"`
+}
+
+type InstanceItem struct {
+	ID              string     `json:"id"`
+	TenantID        string     `json:"tenantId"`
+	Name            string     `json:"name"`
+	InstanceKey     string     `json:"instanceKey"`
+	Phone           *string    `json:"phone,omitempty"`
+	Status          string     `json:"status"`
+	QRCode          *string    `json:"qrcode,omitempty"`
+	IsDefault       bool       `json:"isDefault"`
+	IsAIEnabled     bool       `json:"isAiEnabled"`
+	LastConnectedAt *time.Time `json:"lastConnectedAt,omitempty"`
+	CreatedAt       time.Time  `json:"createdAt"`
+	UpdatedAt       time.Time  `json:"updatedAt"`
+}
+
+type QuickReplyItem struct {
+	ID        string    `json:"id"`
+	TenantID  string    `json:"tenantId"`
+	Shortcut  string    `json:"shortcut"`
+	Title     string    `json:"title"`
+	Message   string    `json:"message"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type DashboardQueueStat struct {
+	QueueID   string `json:"queueId"`
+	QueueName string `json:"queueName"`
+	Color     string `json:"color"`
+	Count     int    `json:"count"`
+}
+
+type DashboardMetrics struct {
+	OpenTickets       int                  `json:"openTickets"`
+	PendingTickets    int                  `json:"pendingTickets"`
+	ClosedTickets     int                  `json:"closedTickets"`
+	AIHandledTickets  int                  `json:"aiHandledTickets"`
+	TotalContacts     int                  `json:"totalContacts"`
+	OptOutContacts    int                  `json:"optOutContacts"`
+	ConnectedDevices  int                  `json:"connectedDevices"`
+	TotalDevices      int                  `json:"totalDevices"`
+	KanbanCardsCount  int                  `json:"kanbanCardsCount"`
+	PipelineValue     float64              `json:"pipelineValue"`
+	QueueDistribution []DashboardQueueStat `json:"queueDistribution"`
+}

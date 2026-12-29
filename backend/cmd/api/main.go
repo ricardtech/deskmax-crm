@@ -92,14 +92,17 @@ func run() error {
 		httpapi.WithDependency("redis", func(ctx context.Context) error {
 			return redisClient.Ping(ctx).Err()
 		}),
+		httpapi.WithRedis(redisClient),
 		httpapi.WithAuth(authService),
 		httpapi.WithCookieSecure(cfg.AuthCookieSecure),
 		httpapi.WithCRM(&httpapi.CRMDeps{
-			Pool:      pool,
-			Hub:       crm.NewEventHub(),
-			Evolution: crm.NewEvolutionClient(cfg.EvolutionAPIURL, cfg.EvolutionAPIKey),
-			PublicDir: cfg.PublicDir,
-			HTTP:      &http.Client{Timeout: 10 * time.Second},
+			Pool:                   pool,
+			Hub:                    crm.NewEventHub(),
+			Evolution:              crm.NewEvolutionClient(cfg.EvolutionAPIURL, cfg.EvolutionAPIKey),
+			EvolutionWebhookSecret: cfg.EvolutionWebhookSecret,
+			GeminiAPIKey:           cfg.GeminiAPIKey,
+			PublicDir:              cfg.PublicDir,
+			HTTP:                   &http.Client{Timeout: 15 * time.Second},
 		}),
 	).Handler()
 

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/ricardtech/deskmax-crm/backend/internal/auth"
 )
 
@@ -63,6 +64,13 @@ func WithCookieSecure(secure bool) Option {
 	}
 }
 
+// WithRedis injeta o cliente Redis para rate limiting e cache.
+func WithRedis(client *redis.Client) Option {
+	return func(s *Server) {
+		s.redis = client
+	}
+}
+
 // WithCRM habilita os módulos CRM (tickets, kanban, fluxos, IA, SSE e SPA).
 func WithCRM(deps *CRMDeps) Option {
 	return func(s *Server) {
@@ -78,6 +86,7 @@ type Server struct {
 	readinessTimeout time.Duration
 	authSvc          AuthService
 	cookieSecure     bool
+	redis            *redis.Client
 	crm              *CRMDeps
 }
 
@@ -131,11 +140,27 @@ func (s *Server) routes() {
 		s.mux.HandleFunc("GET /api/kanban/lanes", s.requireAuth(s.handleKanbanLanes))
 		s.mux.HandleFunc("POST /api/kanban/cards", s.requireAuth(s.handleCreateKanbanCard))
 		s.mux.HandleFunc("PUT /api/kanban/cards/{id}/move", s.requireAuth(s.handleMoveKanbanCard))
+		s.mux.HandleFunc("GET /api/dashboard", s.requireAuth(s.handleDashboard))
+		s.mux.HandleFunc("GET /api/contacts", s.requireAuth(s.handleListContacts))
+		s.mux.HandleFunc("POST /api/contacts", s.requireAuth(s.handleCreateContact))
+		s.mux.HandleFunc("PUT /api/contacts/{id}", s.requireAuth(s.handleUpdateContact))
+		s.mux.HandleFunc("DELETE /api/contacts/{id}", s.requireAuth(s.handleDeleteContact))
 		s.mux.HandleFunc("GET /api/contacts/{id}/details", s.requireAuth(s.handleContactDetails))
 
+		s.mux.HandleFunc("GET /api/instances", s.requireAuth(s.handleListInstances))
+		s.mux.HandleFunc("POST /api/instances", s.requireAuth(s.handleCreateInstance))
+		s.mux.HandleFunc("GET /api/instances/{id}/qrcode", s.requireAuth(s.handleInstanceQRCode))
+		s.mux.HandleFunc("DELETE /api/instances/{id}", s.requireAuth(s.handleDeleteInstance))
+
 		s.mux.HandleFunc("GET /api/queues", s.requireAuth(s.handleListQueues))
+		s.mux.HandleFunc("POST /api/queues", s.requireAuth(s.handleCreateQueue))
+		s.mux.HandleFunc("PUT /api/queues/{id}", s.requireAuth(s.handleUpdateQueue))
+		s.mux.HandleFunc("DELETE /api/queues/{id}", s.requireAuth(s.handleDeleteQueue))
 		s.mux.HandleFunc("GET /api/users", s.requireAuth(s.handleCRMUsers))
 		s.mux.HandleFunc("GET /api/quick-replies", s.requireAuth(s.handleQuickReplies))
+		s.mux.HandleFunc("POST /api/quick-replies", s.requireAuth(s.handleCreateQuickReply))
+		s.mux.HandleFunc("PUT /api/quick-replies/{id}", s.requireAuth(s.handleUpdateQuickReply))
+		s.mux.HandleFunc("DELETE /api/quick-replies/{id}", s.requireAuth(s.handleDeleteQuickReply))
 		s.mux.HandleFunc("GET /api/antiban/status", s.requireAuth(s.handleAntiBanStatus))
 		s.mux.HandleFunc("GET /api/flows", s.requireAuth(s.handleListFlows))
 		s.mux.HandleFunc("PUT /api/flows/{id}", s.requireAuth(s.handleUpdateFlow))

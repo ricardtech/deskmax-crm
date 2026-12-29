@@ -825,3 +825,35 @@ RAM 11 GiB (~8 GiB disponível), swap 4 GiB histórico sem pressão ativa (PSI 0
 - `CHANGELOG.md` — histórico versionado e métricas de código.
 - `backend/README.md` — detalhes do backend Go.
 - `.agents/skills/deskmax-guardrails/SKILL.md`, `deskmax-iptv-flows/SKILL.md`, `deskmax-setup-evolution/SKILL.md` — guias operacionais.
+
+---
+
+## 16. Atualização Técnica v2.1.0 (29/12/2026) — Modularização SPA, Endpoints Reais, PWA e Hardening
+
+### 16.1 Modularização do Frontend Vue 3 (`frontend_vue/src/`)
+- **Causa raiz**: `frontend_vue/src/DeskMaxWorkspace.vue` acumulava 3.728 linhas com estado mockado e chaves placeholder (`AIzaSy...`, `sk-or-v1-...`), dificultando manutenção e impedindo consumo real da API Go.
+- **Arquivos alterados/criados**:
+  - `frontend_vue/src/DeskMaxWorkspace.vue` (reduzido para 81 linhas: shell com sidebar, navegação por abas e logout via `/api/v1/auth/logout`).
+  - `frontend_vue/src/types/crm.ts`: contratos TypeScript estritos (`DashboardMetrics`, `ContactItem`, `InstanceItem`, `KnowledgeDoc`, `QueueRecord`, `QuickReplyRecord`).
+  - `frontend_vue/src/views/DashboardView.vue`: consome `GET /api/dashboard`.
+  - `frontend_vue/src/views/ChatInboxView.vue`: integrado ao composable `useChat.ts` (`tickets`, `messages`, SSE `/api/events/sse`, `toggleAiHandling`, `suggestAiResponse`, `closeTicket`, `transferTicket`).
+  - `frontend_vue/src/views/KanbanView.vue`: integrado a `useKanban.ts` + criação via `POST /api/kanban/cards` e listagem de contatos reais `/api/contacts`.
+  - `frontend_vue/src/views/ContactsView.vue`: CRUD completo `/api/contacts`.
+  - `frontend_vue/src/views/FlowsView.vue`: integrado a `useFlowbuilder.ts` (`GET /api/flows`, `PUT /api/flows/{id}`).
+  - `frontend_vue/src/views/ConnectionsView.vue`: instâncias Evolution API (`/api/instances`, `/api/instances/{id}/qrcode`) e score Anti-Ban (`/api/antiban/status`).
+  - `frontend_vue/src/views/AiKnowledgeView.vue`: base RAG (`/api/knowledge`) e testador `/api/ai/ask` (Gemini 2.5 Flash + RAG).
+  - `frontend_vue/src/views/SettingsView.vue`: CRUD de filas (`/api/queues`), respostas rápidas (`/api/quick-replies`) e listagem de equipe (`/api/users`).
+  - `frontend_vue/src/App.vue` e `frontend_vue/index.html`: logotipo SVG (`public/branding/deskmax-logo.svg`), ícones PWA (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) e `manifest.webmanifest`.
+
+### 16.2 Backend Go, Contratos e Hardening de Segurança (`backend/`)
+- `backend/internal/httpapi/crm_resources.go`: novos handlers `handleDashboard`, `handleListContacts`, `handleCreateContact`, `handleUpdateContact`, `handleDeleteContact`, `handleListInstances`, `handleCreateInstance`, `handleInstanceQRCode`, `handleDeleteInstance`, `handleCreateQueue`, `handleUpdateQueue`, `handleDeleteQueue`, `handleCreateQuickReply`, `handleUpdateQuickReply`, `handleDeleteQuickReply`. Todos derivam `tenant_id` exclusivamente da sessão (`principalFromContext`).
+- `backend/internal/httpapi/crm.go`: `handleQuickReplies` migrado para PostgreSQL (`quick_replies`) e `handleAIAsk` atualizado para RAG top-3 em `knowledge_documents` + `callGeminiGenerate` (`gemini-2.5-flash`) quando `GEMINI_API_KEY` está presente.
+- `backend/internal/crm/evolution.go`: adicionados `CreateInstance`, `FetchQRCode` e `DeleteInstance` na Evolution API v2.
+- `backend/internal/config/config.go`: adicionada variável opcional `EVOLUTION_WEBHOOK_SECRET`.
+- `backend/internal/httpapi/crm_realtime.go`: `handleEvolutionWebhook` valida `EVOLUTION_WEBHOOK_SECRET` com `subtle.ConstantTimeCompare` (`X-Webhook-Secret`, `Authorization: Bearer` ou `?secret=`), retornando `401` quando inválido.
+- `backend/internal/httpapi/auth.go` e `server.go`: injeção de `WithRedis(redisClient)` e rate limit em `handleLogin` (`deskmax:ratelimit:login:ip:*` 15/min e `deskmax:ratelimit:login:email:*` 5 falhas/5min) retornando `429 Too Many Requests`.
+- `backend/internal/migrations/migrations/0003_quick_replies_and_rls.sql`: cria `quick_replies` e habilita Row-Level Security (`ENABLE ROW LEVEL SECURITY` + política `tenant_isolation` baseada em `app.current_tenant_id`) nas 13 tabelas multi-tenant.
+- `backend/internal/httpapi/crm_security_test.go`: teste unitário validando rejeição `401` sem/com segredo inválido no webhook Evolution.
+
+### 16.3 Métricas Atualizadas (v2.1.0)
+- **Total**: **9.870 linhas** de código em **58 arquivos-fonte** (`34` `.go` · `10` `.vue` · `8` `.ts` · `1` `.css` · `1` `.html` · `4` `.sql`).

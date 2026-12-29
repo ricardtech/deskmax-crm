@@ -55,6 +55,7 @@ onMounted(() => {
   <div v-else-if="!session" class="min-h-screen bg-[#07090f] flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-[#0f131f] border border-white/10 rounded-2xl p-8 shadow-2xl">
       <div class="text-center mb-6">
+        <img src="/branding/deskmax-logo.svg" alt="DeskMax CRM" class="w-14 h-14 mx-auto mb-3 rounded-2xl" />
         <h1 class="text-2xl font-bold text-white tracking-tight">DeskMax CRM</h1>
         <p class="text-xs text-slate-400 mt-1">Central de Atendimento Multi-Tenant &amp; Automação</p>
       </div>

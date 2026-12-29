@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="dm-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="dm-accent" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#dm-bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" stroke="url(#dm-accent)" stroke-opacity="0.35" stroke-width="4"/>
+  <path d="M128 156C128 129.49 149.49 108 176 108H336C362.51 108 384 129.49 384 156V284C384 310.51 362.51 332 336 332H232L152 396V332H176C149.49 332 128 310.51 128 284V156Z" fill="url(#dm-accent)" fill-opacity="0.16" stroke="url(#dm-accent)" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M196 202H316M196 250H276" stroke="#ecfeff" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="332" cy="250" r="14" fill="#10b981"/>
+</svg>

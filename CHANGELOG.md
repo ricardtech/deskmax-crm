@@ -7,6 +7,31 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [v2.1.0] - 29/12/2026
+
+### Adicionado
+- **Frontend SPA Modular (`frontend_vue/src/`):**
+  - Modularizado `DeskMaxWorkspace.vue` (de 3.728 para 81 linhas) em 8 views dedicadas sob `frontend_vue/src/views/` (`DashboardView.vue`, `ChatInboxView.vue`, `KanbanView.vue`, `ContactsView.vue`, `FlowsView.vue`, `ConnectionsView.vue`, `AiKnowledgeView.vue`, `SettingsView.vue`) e tipagem compartilhada em `frontend_vue/src/types/crm.ts`.
+  - **Logo & PWA (`frontend_vue/public/`):** Criado logotipo vetorial `branding/deskmax-logo.svg`, ícones PNG (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`), `manifest.webmanifest` e meta tags PWA em `index.html`.
+- **Novos Endpoints Backend Go (`backend/internal/httpapi/crm_resources.go`, `crm.go`, `crm/evolution.go`):**
+  - `GET /api/dashboard`: agregação multi-tenant real no PostgreSQL (tickets por status/IA, contatos/opt-out, instâncias conectadas, pipeline Kanban e distribuição por fila).
+  - CRUD completo de Contatos (`GET/POST /api/contacts`, `PUT/DELETE /api/contacts/{id}`), Filas (`POST /api/queues`, `PUT/DELETE /api/queues/{id}`), Respostas Rápidas (`POST /api/quick-replies`, `PUT/DELETE /api/quick-replies/{id}`) e Instâncias Evolution API (`GET/POST /api/instances`, `GET /api/instances/{id}/qrcode`, `DELETE /api/instances/{id}`).
+  - `POST /api/ai/ask`: RAG multi-tenant em `knowledge_documents` integrado à API Gemini (`gemini-2.5-flash`) quando `GEMINI_API_KEY` está configurada, com fallback seguro para RAG local.
+- **Migration `0003_quick_replies_and_rls.sql`:**
+  - Tabela `quick_replies` com índice único `(tenant_id, shortcut)` e **Row-Level Security (RLS)** habilitada com política `tenant_isolation` (`app.current_tenant_id`) em todas as 13 tabelas multi-tenant.
+
+### Segurança
+- **Webhook Evolution (`EVOLUTION_WEBHOOK_SECRET`):** Validação em tempo constante (`subtle.ConstantTimeCompare`) via header `X-Webhook-Secret`, `Authorization: Bearer` ou query `?secret=` em `POST /api/webhook/evolution`.
+- **Rate Limiting no Login via Redis:** Proteção contra brute-force em `POST /api/v1/auth/login` (`deskmax:ratelimit:login:ip:*` 15/min e `deskmax:ratelimit:login:email:*` 5 falhas/5min) retornando HTTP `429 Too Many Requests` com `Retry-After: 60`.
+- **Remoção de Mocks e Chaves Placeholder:** Eliminados dados mockados e chaves placeholder (`AIzaSy...` / `sk-or-v1-...`) que residiam no antigo `DeskMaxWorkspace.vue`.
+
+### Alterado
+- `frontend_vue/package.json`: versão atualizada para `2.1.0`.
+- `README.md` e `DOCUMENTACAO_COMPLETA.md`: atualizados com a arquitetura modular v2.1.0, novos endpoints, RLS, rate limit e PWA.
+
+### 📊 Métricas de Código (`backend/` + `frontend_vue/`)
+- **Total**: **9.870 linhas** de código em **58 arquivos-fonte** (`34` `.go` · `10` `.vue` · `8` `.ts` · `1` `.css` · `1` `.html` · `4` `.sql`).
+
 ## [v2.0.0] - 29/12/2026
 
 ### Adicionado

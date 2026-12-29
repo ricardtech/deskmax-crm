@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -65,6 +66,21 @@ func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleEvolutionWebhook(w http.ResponseWriter, r *http.Request) {
+	if secret := strings.TrimSpace(s.crm.EvolutionWebhookSecret); secret != "" {
+		provided := strings.TrimSpace(r.Header.Get("X-Webhook-Secret"))
+		if provided == "" {
+			if authHdr := strings.TrimSpace(r.Header.Get("Authorization")); strings.HasPrefix(strings.ToLower(authHdr), "bearer ") {
+				provided = strings.TrimSpace(authHdr[7:])
+			}
+		}
+		if provided == "" {
+			provided = strings.TrimSpace(r.URL.Query().Get("secret"))
+		}
+		if len(provided) != len(secret) || subtle.ConstantTimeCompare([]byte(provided), []byte(secret)) != 1 {
+			writeError(w, http.StatusUnauthorized, "invalid_webhook_secret", "assinatura do webhook inválida")
+			return
+		}
+	}
 	var body struct {
 		Event    string          `json:"event"`
 		Instance string          `json:"instance"`

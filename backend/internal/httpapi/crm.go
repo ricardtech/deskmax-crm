@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -21,7 +22,9 @@ type CRMDeps struct {
 	Pool      *pgxpool.Pool
 	Hub       *crm.EventHub
 	Evolution *crm.EvolutionClient
-	PublicDir string
+	EvolutionWebhookSecret string
+	GeminiAPIKey           string
+	PublicDir              string
 	HTTP      *http.Client
 }
 
@@ -540,13 +543,26 @@ func (s *Server) handleCRMUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "users": list})
 }
 
-func (s *Server) handleQuickReplies(w http.ResponseWriter, _ *http.Request) {
-	replies := []map[string]string{
-		{"id": "qr-1", "shortcut": "/ola", "title": "Saudação Padrão", "message": "Olá! Sou atendente da DeskMax. Como posso te ajudar hoje?"},
-		{"id": "qr-2", "shortcut": "/pix", "title": "Chave PIX e Pagamento", "message": "Nossa chave PIX oficial é o CNPJ ou e-mail cadastrado. Por favor, envie o comprovante por aqui assim que efetuar!"},
-		{"id": "qr-3", "shortcut": "/horario", "title": "Horário de Atendimento", "message": "Nosso expediente é de segunda a sexta-feira, das 08h às 18h."},
-		{"id": "qr-4", "shortcut": "/suporte", "title": "Solicitação de Dados de Suporte", "message": "Para agilizar seu suporte, por favor informe seu e-mail de cadastro e descreva o ocorrido."},
-		{"id": "qr-5", "shortcut": "/encerrar", "title": "Encerramento de Atendimento", "message": "Foi um prazer te atender! Caso precise de mais alguma informação, basta nos chamar novamente."},
+func (s *Server) handleQuickReplies(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	rows, err := s.crm.Pool.Query(r.Context(), `
+		SELECT id::text, tenant_id::text, shortcut, title, message, created_at, updated_at
+		FROM quick_replies WHERE tenant_id = $1::uuid ORDER BY shortcut ASC`, p.Tenant.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "db_error", "erro ao listar respostas rápidas")
+		return
+	}
+	defer rows.Close()
+	replies := make([]crm.QuickReplyItem, 0, 16)
+	for rows.Next() {
+		var item crm.QuickReplyItem
+		if err := rows.Scan(&item.ID, &item.TenantID, &item.Shortcut, &item.Title, &item.Message, &item.CreatedAt, &item.UpdatedAt); err == nil {
+			replies = append(replies, item)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "quickReplies": replies})
 }
@@ -714,17 +730,104 @@ func (s *Server) handleAIAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var matchedTitle, matchedContent string
-	_ = s.crm.Pool.QueryRow(r.Context(), `
-		SELECT title, content FROM knowledge_documents
-		WHERE tenant_id = $1::uuid AND is_active = true AND (content ILIKE $2 OR title ILIKE $2)
-		ORDER BY hit_count DESC LIMIT 1`, p.Tenant.ID, "%"+strings.TrimSpace(req.Message)+"%").Scan(&matchedTitle, &matchedContent)
+	question := strings.TrimSpace(req.Message)
+	contactName := defaultString(req.ContactName, "cliente")
 
-	reply := fmt.Sprintf("Olá %s! Recebemos sua dúvida (%q). Nossa equipe já está analisando para responder com precisão.", defaultString(req.ContactName, "cliente"), strings.TrimSpace(req.Message))
-	if matchedContent != "" {
-		reply = fmt.Sprintf("[%s] %s", matchedTitle, matchedContent)
+	// Busca RAG multi-tenant na base de conhecimento
+	rows, err := s.crm.Pool.Query(r.Context(), `
+		SELECT id::text, title, content FROM knowledge_documents
+		WHERE tenant_id = $1::uuid AND is_active = true
+		ORDER BY (CASE WHEN content ILIKE $2 OR title ILIKE $2 THEN 1 ELSE 0 END) DESC, hit_count DESC, updated_at DESC
+		LIMIT 3`, p.Tenant.ID, "%"+question+"%")
+
+	var ragParts []string
+	var primarySource string
+	var matchedIDs []string
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var docID, title, content string
+			if scanErr := rows.Scan(&docID, &title, &content); scanErr == nil {
+				if primarySource == "" {
+					primarySource = title
+				}
+				matchedIDs = append(matchedIDs, docID)
+				ragParts = append(ragParts, fmt.Sprintf("### %s\n%s", title, content))
+			}
+		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"success": true, "response": map[string]any{"reply": reply, "source": matchedTitle}})
+	if len(matchedIDs) > 0 {
+		_, _ = s.crm.Pool.Exec(r.Context(), `UPDATE knowledge_documents SET hit_count = hit_count + 1 WHERE tenant_id = $1::uuid AND id = $2::uuid`, p.Tenant.ID, matchedIDs[0])
+	}
+
+	if s.crm.GeminiAPIKey != "" {
+		ragContext := "Nenhum documento cadastrado ainda."
+		if len(ragParts) > 0 {
+			ragContext = strings.Join(ragParts, "\n\n")
+		}
+		prompt := fmt.Sprintf("Você é o assistente de atendimento do DeskMax CRM. Responda em português do Brasil de forma objetiva, educada e precisa para %s, usando exclusivamente o contexto da base de conhecimento abaixo quando aplicável.\n\nCONTEXTO RAG:\n%s\n\nPERGUNTA DO CLIENTE:\n%s", contactName, ragContext, question)
+		if geminiReply, gErr := s.callGeminiGenerate(r.Context(), prompt); gErr == nil && geminiReply != "" {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"success": true,
+				"response": map[string]any{
+					"reply":  geminiReply,
+					"source": primarySource,
+					"engine": "gemini-2.5-flash+rag",
+				},
+			})
+			return
+		}
+	}
+
+	reply := fmt.Sprintf("Olá %s! Recebemos sua dúvida (%q). Nossa equipe já está analisando para responder com precisão.", contactName, question)
+	if len(ragParts) > 0 {
+		reply = ragParts[0]
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "response": map[string]any{"reply": reply, "source": primarySource, "engine": "rag-local"}})
+}
+
+func (s *Server) callGeminiGenerate(ctx context.Context, prompt string) (string, error) {
+	payload := map[string]any{
+		"contents": []map[string]any{
+			{"parts": []map[string]string{{"text": prompt}}},
+		},
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	endpoint := "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + s.crm.GeminiAPIKey
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(raw))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	client := s.crm.HTTP
+	if client == nil {
+		client = &http.Client{Timeout: 15 * time.Second}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode >= 300 {
+		return "", fmt.Errorf("gemini HTTP %d", resp.StatusCode)
+	}
+	var parsed struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+	if err := json.Unmarshal(bodyBytes, &parsed); err != nil || len(parsed.Candidates) == 0 || len(parsed.Candidates[0].Content.Parts) == 0 {
+		return "", fmt.Errorf("gemini resposta vazia")
+	}
+	return strings.TrimSpace(parsed.Candidates[0].Content.Parts[0].Text), nil
 }
 
 func (s *Server) handleLookupCEP(w http.ResponseWriter, r *http.Request) {

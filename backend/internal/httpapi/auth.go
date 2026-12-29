@@ -3,12 +3,15 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/ricardtech/deskmax-crm/backend/internal/auth"
 )
@@ -42,6 +45,58 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	writeJSON(w, status, errorBody{Error: errorDetail{Code: code, Message: message}})
 }
 
+func (s *Server) checkLoginRateLimit(ctx context.Context, ip, email string) bool {
+	if s.redis == nil {
+		return true
+	}
+	ipKey := "deskmax:ratelimit:login:ip:" + ip
+	ipCount, err := s.redis.Incr(ctx, ipKey).Result()
+	if err == nil {
+		if ipCount == 1 {
+			_ = s.redis.Expire(ctx, ipKey, time.Minute).Err()
+		}
+		if ipCount > 15 {
+			return false
+		}
+	}
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	if normEmail != "" {
+		sum := sha256.Sum256([]byte(normEmail))
+		emailKey := "deskmax:ratelimit:login:email:" + hex.EncodeToString(sum[:])
+		if count, err := s.redis.Get(ctx, emailKey).Int64(); err == nil && count >= 5 {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *Server) recordLoginFailure(ctx context.Context, email string) {
+	if s.redis == nil {
+		return
+	}
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	if normEmail == "" {
+		return
+	}
+	sum := sha256.Sum256([]byte(normEmail))
+	emailKey := "deskmax:ratelimit:login:email:" + hex.EncodeToString(sum[:])
+	if count, err := s.redis.Incr(ctx, emailKey).Result(); err == nil && count == 1 {
+		_ = s.redis.Expire(ctx, emailKey, 5*time.Minute).Err()
+	}
+}
+
+func (s *Server) clearLoginFailures(ctx context.Context, email string) {
+	if s.redis == nil {
+		return
+	}
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	if normEmail == "" {
+		return
+	}
+	sum := sha256.Sum256([]byte(normEmail))
+	_ = s.redis.Del(ctx, "deskmax:ratelimit:login:email:"+hex.EncodeToString(sum[:])).Err()
+}
+
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email    string `json:"email"`
@@ -51,11 +106,19 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "corpo JSON inválido")
 		return
 	}
-	tokens, principal, err := s.authSvc.Login(r.Context(), req.Email, req.Password, r.UserAgent(), clientIP(r))
+	ip := clientIP(r)
+	if !s.checkLoginRateLimit(r.Context(), ip, req.Email) {
+		w.Header().Set("Retry-After", "60")
+		writeError(w, http.StatusTooManyRequests, "rate_limited", "muitas tentativas de login; aguarde alguns minutos")
+		return
+	}
+	tokens, principal, err := s.authSvc.Login(r.Context(), req.Email, req.Password, r.UserAgent(), ip)
 	if err != nil {
+		s.recordLoginFailure(r.Context(), req.Email)
 		s.writeAuthError(w, err, "credenciais inválidas")
 		return
 	}
+	s.clearLoginFailures(r.Context(), req.Email)
 	s.setAuthCookies(w, tokens)
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, authSessionResponse{

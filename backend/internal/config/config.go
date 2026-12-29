@@ -39,7 +39,8 @@ type Config struct {
 	AuthCookieSecure bool
 	PublicDir        string
 	EvolutionAPIURL  string
-	EvolutionAPIKey  string
+	EvolutionAPIKey        string
+	EvolutionWebhookSecret string
 	GeminiAPIKey     string
 	AptabaseAppKey   string
 	AptabaseHost     string
@@ -67,7 +68,8 @@ func LoadFrom(getenv func(string) string) (Config, error) {
 		AuthCookieSecure: true,
 		PublicDir:        defaultString(getenv("PUBLIC_DIR"), "./public"),
 		EvolutionAPIURL:  strings.TrimRight(strings.TrimSpace(getenv("EVOLUTION_API_URL")), "/"),
-		EvolutionAPIKey:  strings.TrimSpace(getenv("EVOLUTION_API_KEY")),
+		EvolutionAPIKey:        strings.TrimSpace(getenv("EVOLUTION_API_KEY")),
+		EvolutionWebhookSecret: strings.TrimSpace(getenv("EVOLUTION_WEBHOOK_SECRET")),
 		GeminiAPIKey:     strings.TrimSpace(getenv("GEMINI_API_KEY")),
 		AptabaseAppKey:   strings.TrimSpace(getenv("APTABASE_APP_KEY")),
 		AptabaseHost:     strings.TrimRight(defaultString(getenv("APTABASE_HOST"), "https://telemetry.ricardtech.top"), "/"),
