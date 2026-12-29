@@ -1,9 +1,14 @@
 import { trackServerError, trackServerEvent } from './telemetry';
 
 const EVOLUTION_URL = process.env.EVOLUTION_API_URL || 'https://evolution.ricardtech.top';
-const EVOLUTION_API_KEY =
-  process.env.EVOLUTION_API_KEY ||
-  'evo_ea102647be30653df28b7c5e7b7749e4216ed42468672021';
+
+function getEvolutionApiKey(): string {
+  const apiKey = process.env.EVOLUTION_API_KEY;
+  if (!apiKey) {
+    throw new Error('[DeskMax] EVOLUTION_API_KEY é obrigatória e não foi configurada.');
+  }
+  return apiKey;
+}
 
 interface EvolutionRequestOptions {
   method?: 'GET' | 'POST' | 'DELETE' | 'PUT';
@@ -15,7 +20,7 @@ async function evolutionFetch<T>(endpoint: string, options: EvolutionRequestOpti
   const method = options.method || 'GET';
 
   const headers: Record<string, string> = {
-    'apikey': EVOLUTION_API_KEY,
+    'apikey': getEvolutionApiKey(),
     'Content-Type': 'application/json',
   };
 

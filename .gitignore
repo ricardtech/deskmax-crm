@@ -22,3 +22,15 @@ logs
 .env
 .env.*
 !.env.example
+
+# Secrets / sensitive material
+docs/reverse-engineering/auth_data.json
+*.pem
+*.key
+*.jks
+*.p12
+keystore/
+credentials.json
+
+# Archived/ignored local env files
+infra/evolution/.env*

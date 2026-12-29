@@ -1,15 +1,19 @@
 import Redis from 'ioredis';
 
-const redisUrl =
-  process.env.REDIS_URL ||
-  'redis://:QRsXnQOFMh1puQHaLtil@redis-central-faqd0p:6379/6';
-
 let redisClient: Redis | null = null;
+
+function getRedisUrl(): string {
+  const redisUrl = process.env.REDIS_URL;
+  if (!redisUrl) {
+    throw new Error('[DeskMax] REDIS_URL é obrigatória e não foi configurada.');
+  }
+  return redisUrl;
+}
 
 export function getRedisClient(): Redis {
   if (redisClient) return redisClient;
 
-  redisClient = new Redis(redisUrl, {
+  redisClient = new Redis(getRedisUrl(), {
     maxRetriesPerRequest: 3,
     enableReadyCheck: false,
     retryStrategy(times) {

@@ -1,8 +1,11 @@
 import { parseUserAgentHeaders } from './deviceDetector';
 
-const DEFAULT_APP_KEY = process.env.APTABASE_APP_KEY || 'A-SH-7491729241';
 const DEFAULT_HOST = process.env.APTABASE_HOST || 'https://telemetry.ricardtech.top';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.4';
+
+function getTelemetryAppKey(): string {
+  return process.env.APTABASE_APP_KEY || '';
+}
 
 let serverSessionId = '';
 
@@ -28,7 +31,8 @@ export async function trackServerEvent(
   options: TelemetryEventOptions = {}
 ) {
   const host = DEFAULT_HOST;
-  const appKey = DEFAULT_APP_KEY;
+  const appKey = getTelemetryAppKey();
+  if (!appKey) return false;
   const dev = parseUserAgentHeaders(options.userAgent);
 
   const payload = {
@@ -88,7 +92,8 @@ export async function trackServerError(
   } = {}
 ) {
   const host = DEFAULT_HOST;
-  const appKey = DEFAULT_APP_KEY;
+  const appKey = getTelemetryAppKey();
+  if (!appKey) return;
   const dev = parseUserAgentHeaders(contexto.userAgent);
 
   const errorMessage = erro instanceof Error ? erro.message : String(erro);

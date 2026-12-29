@@ -1,9 +1,9 @@
 import { init, trackEvent } from '@aptabase/web';
 import { detectClientDevice } from './deviceDetector';
 
-const DEFAULT_APP_KEY = 'A-SH-7491729241';
+const DEFAULT_APP_KEY = '';
 const DEFAULT_HOST = 'https://telemetry.ricardtech.top';
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.4';
 
 let isInitialized = false;
 let currentAppKey = DEFAULT_APP_KEY;
@@ -49,7 +49,7 @@ export function definirUsuarioAutenticado(usuario: UsuarioAutenticado | null) {
  * Inicializa a telemetria do Aptabase no client
  */
 export function inicializarTelemetria(appKey = DEFAULT_APP_KEY, host = DEFAULT_HOST) {
-  if (isInitialized || typeof window === 'undefined') return;
+  if (isInitialized || typeof window === 'undefined' || !appKey) return;
 
   currentAppKey = appKey;
   currentHost = host;
@@ -72,6 +72,7 @@ export async function registrarEvento(
 ) {
   if (typeof window === 'undefined') return;
   if (!isInitialized) inicializarTelemetria();
+  if (!isInitialized || !currentAppKey) return;
 
   const dev = detectClientDevice();
 

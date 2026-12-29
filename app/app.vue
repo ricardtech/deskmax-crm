@@ -2101,7 +2101,7 @@
           </div>
           <div class="p-3 rounded-xl bg-slate-950 border border-slate-850">
             <span class="text-slate-400 block mb-0.5">PostgreSQL Central (srv01br):</span>
-            <code class="text-emerald-400">postgresql://ricardchat_admin:***@srv01br:5432/ricardtech_chat</code>
+            <code class="text-emerald-400">postgresql://USUARIO:SENHA@HOST:5432/BANCO</code>
           </div>
           <div class="p-3 rounded-xl bg-slate-950 border border-slate-850">
             <span class="text-slate-400 block mb-0.5">Webhook Ativo:</span>

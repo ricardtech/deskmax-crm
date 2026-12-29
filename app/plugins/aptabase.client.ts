@@ -1,8 +1,13 @@
 import { inicializarTelemetria, registrarErroAplicativo } from '~/utils/telemetry';
 
 export default defineNuxtPlugin((nuxtApp) => {
+  const runtimeConfig = useRuntimeConfig();
+
   // 1. Inicializar cliente Aptabase e registrar acesso inicial com Referrer e Página
-  inicializarTelemetria();
+  inicializarTelemetria(
+    runtimeConfig.public.aptabaseAppKey as string,
+    runtimeConfig.public.aptabaseHost as string,
+  );
   if (typeof window !== 'undefined') {
     import('~/utils/telemetry').then(({ registrarEvento }) => {
       registrarEvento('Acesso ao DeskMax CRM', {
