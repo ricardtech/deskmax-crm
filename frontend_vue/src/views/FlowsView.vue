@@ -1,7 +1,7 @@
 <template>
   <main class="flex flex-col flex-1 h-full overflow-hidden bg-slate-950">
-    <header class="flex items-center justify-between px-8 py-3.5 bg-slate-900 border-b border-slate-800 shrink-0">
-      <div class="flex items-center gap-4">
+    <header class="flex flex-wrap items-center justify-between gap-3 px-8 py-3.5 bg-slate-900 border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-3">
         <div class="flex items-center gap-2">
           <Workflow class="w-5 h-5 text-emerald-400" />
           <h1 class="text-base font-semibold text-slate-100">Flowbuilder Visual</h1>
@@ -12,11 +12,30 @@
           @change="onSelectFlow(($event.target as HTMLSelectElement).value)"
           class="text-xs text-slate-200 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700"
         >
-          <option v-for="f in flows" :key="f.id" :value="f.id">{{ f.name }}</option>
+          <option v-for="f in flows" :key="f.id" :value="f.id">{{ f.name }} ({{ f.active ? 'Ativo' : 'Pausado' }})</option>
         </select>
+        <button type="button" @click="showNewFlowModal = true" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-400 flex items-center gap-1">
+          <Plus class="w-3.5 h-3.5" /> Novo Fluxo
+        </button>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <button
+          v-if="currentFlow"
+          type="button"
+          @click="toggleActiveFlow"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200"
+        >
+          {{ currentFlow.active ? 'Pausar Fluxo' : 'Ativar Fluxo' }}
+        </button>
+        <button
+          v-if="currentFlow"
+          type="button"
+          @click="deleteCurrentFlow"
+          class="px-3 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 text-xs font-semibold text-rose-300 border border-rose-500/30"
+        >
+          Excluir
+        </button>
         <button
           type="button"
           @click="saveFlow"
@@ -30,7 +49,6 @@
     </header>
 
     <div class="flex flex-1 h-full overflow-hidden">
-      <!-- Paleta Esquerda -->
       <aside class="w-64 bg-slate-900/80 border-r border-slate-800 p-4 flex flex-col gap-2.5 shrink-0 overflow-y-auto">
         <div class="pb-2 border-b border-slate-800">
           <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Adicionar Blocos</h3>
@@ -42,7 +60,8 @@
           :key="b.type"
           type="button"
           @click="addNode(b.type)"
-          class="p-3 rounded-xl bg-slate-950/60 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 text-left transition-all flex items-start gap-3"
+          :disabled="!currentFlow"
+          class="p-3 rounded-xl bg-slate-950/60 hover:bg-slate-800 disabled:opacity-40 border border-slate-800 hover:border-emerald-500/40 text-left transition-all flex items-start gap-3"
         >
           <div class="p-2 rounded-lg border" :style="{ backgroundColor: `${b.color}20`, borderColor: `${b.color}40`, color: b.color }">
             <component :is="b.icon" class="w-4 h-4" />
@@ -54,7 +73,6 @@
         </button>
       </aside>
 
-      <!-- Canvas Visual Interativo -->
       <div
         class="flex-1 h-full overflow-auto relative bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] p-8 select-none"
         @mousemove="onMouseMove"
@@ -62,7 +80,7 @@
         @mouseleave="draggingNode = null"
       >
         <div v-if="isLoading" class="text-xs text-slate-400">Carregando fluxos do PostgreSQL...</div>
-        <div v-else-if="!currentFlow" class="text-xs text-slate-500">Nenhum fluxo cadastrado para este tenant ainda.</div>
+        <div v-else-if="!currentFlow" class="text-xs text-slate-500">Nenhum fluxo cadastrado ainda. Clique em "+ Novo Fluxo".</div>
         <div v-else class="relative min-w-[1200px] min-h-[800px]">
           <svg class="absolute inset-0 w-full h-full pointer-events-none z-0">
             <path
@@ -106,7 +124,6 @@
         </div>
       </div>
 
-      <!-- Painel Lateral de Edição do Nó -->
       <aside v-if="selectedNode" class="w-80 bg-slate-900 border-l border-slate-800 p-5 shrink-0 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-slate-800">
           <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Editar Bloco</h3>
@@ -130,12 +147,25 @@
         </button>
       </aside>
     </div>
+
+    <div v-if="showNewFlowModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <form @submit.prevent="createFlow" class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">Novo Fluxo de Automação</h2>
+        <input v-model="newFlowName" required placeholder="Nome do fluxo" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        <textarea v-model="newFlowDesc" placeholder="Descrição (opcional)" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        <div class="flex justify-end gap-2">
+          <button type="button" @click="showNewFlowModal = false" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Criar Fluxo</button>
+        </div>
+      </form>
+    </div>
   </main>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { GitBranch, MessageSquare, Radio, Save, Trash2, Workflow, X, Zap } from '@lucide/vue';
+import { GitBranch, MessageSquare, Plus, Radio, Save, Trash2, Workflow, X, Zap } from '@lucide/vue';
+import { apiFetch } from '../api/client';
 import { useFlowbuilder, type FlowNode } from '../composables/useFlowbuilder';
 
 const { flows, currentFlow, selectedNode, isLoading, isSaving, saveSuccess, fetchFlows, selectFlow, addNode, removeNode, saveFlow } = useFlowbuilder();
@@ -147,12 +177,40 @@ const palette: Array<{ type: FlowNode['type']; title: string; desc: string; colo
   { type: 'transfer', title: 'Transferir Fila', desc: 'Encaminha para atendente', color: '#a855f7', icon: Radio },
 ];
 
+const showNewFlowModal = ref(false);
+const newFlowName = ref('');
+const newFlowDesc = ref('');
 const draggingNode = ref<FlowNode | null>(null);
 const dragOffset = ref({ x: 0, y: 0 });
 
 function onSelectFlow(id: string) {
   const f = flows.value.find((item) => item.id === id);
   if (f) selectFlow(f);
+}
+
+async function createFlow() {
+  const res = await apiFetch<{ flow: any }>('/api/flows', {
+    method: 'POST',
+    body: { name: newFlowName.value, description: newFlowDesc.value || null },
+  });
+  newFlowName.value = '';
+  newFlowDesc.value = '';
+  showNewFlowModal.value = false;
+  await fetchFlows();
+  if (res.flow) selectFlow(res.flow);
+}
+
+async function toggleActiveFlow() {
+  if (!currentFlow.value) return;
+  currentFlow.value.active = !currentFlow.value.active;
+  await saveFlow();
+}
+
+async function deleteCurrentFlow() {
+  if (!currentFlow.value) return;
+  await apiFetch(`/api/flows/${currentFlow.value.id}`, { method: 'DELETE' });
+  currentFlow.value = null;
+  await fetchFlows();
 }
 
 function startDrag(node: FlowNode, e: MouseEvent) {

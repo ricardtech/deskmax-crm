@@ -83,11 +83,22 @@
               <Users class="w-3.5 h-3.5 text-slate-500 shrink-0" />
               <span class="truncate">{{ card.contact.name }} ({{ card.contact.number }})</span>
             </p>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800/70">
-              <span class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">
-                {{ card.tags?.[0] || 'Oportunidade' }}
-              </span>
-              <span v-if="card.user" class="text-[10px] text-slate-500">{{ card.user.name }}</span>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/70 gap-2">
+              <div class="flex items-center gap-1">
+                <button type="button" @click="openEditDeal(card)" class="p-1 rounded bg-slate-900 text-slate-400 hover:text-emerald-400" title="Editar">
+                  <Edit class="w-3 h-3" />
+                </button>
+                <button type="button" @click="deleteDeal(card.id)" class="p-1 rounded bg-slate-900 text-slate-400 hover:text-rose-400" title="Excluir">
+                  <Trash2 class="w-3 h-3" />
+                </button>
+              </div>
+              <button
+                type="button"
+                @click="$emit('open-chat')"
+                class="text-[10px] text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
+              >
+                Abrir Chat <ArrowRight class="w-3 h-3" />
+              </button>
             </div>
           </div>
 
@@ -103,8 +114,8 @@
     </div>
 
     <div v-if="showNewDealModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <form @submit.prevent="createDeal" class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
-        <h2 class="text-lg font-bold text-white">Nova Oportunidade no Kanban</h2>
+      <form @submit.prevent="saveDeal" class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">{{ editingCardId ? 'Editar Oportunidade' : 'Nova Oportunidade no Kanban' }}</h2>
         <div class="space-y-3 text-xs">
           <div>
             <label class="block text-slate-400 mb-1">Título *</label>
@@ -116,7 +127,7 @@
               <option v-for="l in lanes" :key="l.id" :value="l.id">{{ l.title }}</option>
             </select>
           </div>
-          <div>
+          <div v-if="!editingCardId">
             <label class="block text-slate-400 mb-1">Contato *</label>
             <select v-model="form.contactId" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white">
               <option value="" disabled>Selecione um contato</option>
@@ -131,7 +142,7 @@
         <div class="flex justify-end gap-2">
           <button type="button" @click="showNewDealModal = false" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button>
           <button type="submit" :disabled="isCreating" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">
-            {{ isCreating ? 'Salvando...' : 'Criar Oportunidade' }}
+            {{ isCreating ? 'Salvando...' : editingCardId ? 'Salvar Alterações' : 'Criar Oportunidade' }}
           </button>
         </div>
       </form>
@@ -141,14 +152,17 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Plus, RefreshCw, Users } from '@lucide/vue';
+import { ArrowRight, Edit, Plus, RefreshCw, Trash2, Users } from '@lucide/vue';
 import { apiFetch } from '../api/client';
-import { useKanban } from '../composables/useKanban';
+import { useKanban, type KanbanCard } from '../composables/useKanban';
 import type { ContactItem } from '../types/crm';
+
+defineEmits<{ (e: 'open-chat'): void }>();
 
 const { lanes, isLoading, totalPipelineValue, totalDealsCount, fetchKanban, moveCard } = useKanban();
 
 const showNewDealModal = ref(false);
+const editingCardId = ref<string | null>(null);
 const isCreating = ref(false);
 const errorMsg = ref('');
 const contacts = ref<ContactItem[]>([]);
@@ -174,6 +188,7 @@ async function onDrop(e: DragEvent, targetLaneId: string) {
 }
 
 async function openNewDeal(laneId?: string) {
+  editingCardId.value = null;
   errorMsg.value = '';
   form.value = { title: '', laneId: laneId || lanes.value[0]?.id || '', contactId: '', value: '0' };
   showNewDealModal.value = true;
@@ -185,25 +200,43 @@ async function openNewDeal(laneId?: string) {
   }
 }
 
-async function createDeal() {
+function openEditDeal(card: KanbanCard) {
+  editingCardId.value = card.id;
+  errorMsg.value = '';
+  form.value = { title: card.title, laneId: card.laneId, contactId: card.contact.id, value: String(card.value || '0') };
+  showNewDealModal.value = true;
+}
+
+async function saveDeal() {
   isCreating.value = true;
   errorMsg.value = '';
   try {
-    await apiFetch('/api/kanban/cards', {
-      method: 'POST',
-      body: {
-        title: form.value.title,
-        laneId: form.value.laneId,
-        contactId: form.value.contactId,
-        value: String(form.value.value || '0'),
-      },
-    });
+    if (editingCardId.value) {
+      await apiFetch(`/api/kanban/cards/${editingCardId.value}`, {
+        method: 'PUT',
+        body: { title: form.value.title, laneId: form.value.laneId, value: String(form.value.value || '0') },
+      });
+    } else {
+      await apiFetch('/api/kanban/cards', {
+        method: 'POST',
+        body: { title: form.value.title, laneId: form.value.laneId, contactId: form.value.contactId, value: String(form.value.value || '0') },
+      });
+    }
     showNewDealModal.value = false;
     await fetchKanban();
   } catch (err: any) {
-    errorMsg.value = err?.message || 'Erro ao criar oportunidade';
+    errorMsg.value = err?.message || 'Erro ao salvar oportunidade';
   } finally {
     isCreating.value = false;
+  }
+}
+
+async function deleteDeal(cardId: string) {
+  try {
+    await apiFetch(`/api/kanban/cards/${cardId}`, { method: 'DELETE' });
+    await fetchKanban();
+  } catch (err: any) {
+    errorMsg.value = err?.message || 'Erro ao excluir oportunidade';
   }
 }
 </script>

@@ -468,3 +468,224 @@ func (s *Server) handleDeleteQuickReply(w http.ResponseWriter, r *http.Request) 
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true})
 }
+
+func (s *Server) handleUpdateKanbanCard(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	var req struct {
+		Title  *string `json:"title"`
+		Value  *string `json:"value"`
+		LaneID *string `json:"laneId"`
+	}
+	if err := decodeJSONBody(w, r, 16<<10, &req, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "payload inválido")
+		return
+	}
+	tag, err := s.crm.Pool.Exec(r.Context(), `
+		UPDATE kanban_cards SET
+			title = coalesce($1, title),
+			value = coalesce($2::numeric, value),
+			lane_id = coalesce($3::uuid, lane_id),
+			updated_at = NOW()
+		WHERE id = $4::uuid AND tenant_id = $5::uuid`,
+		req.Title, req.Value, req.LaneID, id, p.Tenant.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "not_found", "card não encontrado")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func (s *Server) handleDeleteKanbanCard(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	tag, err := s.crm.Pool.Exec(r.Context(), `DELETE FROM kanban_cards WHERE id = $1::uuid AND tenant_id = $2::uuid`, id, p.Tenant.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "not_found", "card não encontrado")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func (s *Server) handleCreateFlow(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	var req struct {
+		Name        string  `json:"name"`
+		Description *string `json:"description"`
+		TriggerType string  `json:"triggerType"`
+	}
+	if err := decodeJSONBody(w, r, 16<<10, &req, false); err != nil || strings.TrimSpace(req.Name) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "nome do fluxo obrigatório")
+		return
+	}
+	trig := defaultString(req.TriggerType, "keyword")
+	defaultNodes := `[{"id":"node-start","type":"start","position":{"x":80,"y":120},"data":{"label":"Início","text":"Gatilho de entrada"}}]`
+	var f crm.FlowItem
+	err := s.crm.Pool.QueryRow(r.Context(), `
+		INSERT INTO flows (tenant_id, name, description, trigger_type, trigger_keywords, nodes, edges, active)
+		VALUES ($1::uuid, $2, $3, $4, '[]'::jsonb, $5::jsonb, '[]'::jsonb, true)
+		RETURNING id::text, tenant_id::text, name, description, trigger_type, trigger_keywords, nodes, edges, active, created_at, updated_at`,
+		p.Tenant.ID, strings.TrimSpace(req.Name), req.Description, trig, defaultNodes).
+		Scan(&f.ID, &f.TenantID, &f.Name, &f.Description, &f.TriggerType, &f.TriggerKeywords, &f.Nodes, &f.Edges, &f.Active, &f.CreatedAt, &f.UpdatedAt)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "db_error", "erro ao criar fluxo")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"success": true, "flow": f})
+}
+
+func (s *Server) handleDeleteFlow(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	tag, err := s.crm.Pool.Exec(r.Context(), `DELETE FROM flows WHERE id = $1::uuid AND tenant_id = $2::uuid`, id, p.Tenant.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "not_found", "fluxo não encontrado")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func (s *Server) handleUpdateKnowledge(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	var req struct {
+		Title    *string `json:"title"`
+		Category *string `json:"category"`
+		Content  *string `json:"content"`
+		IsActive *bool   `json:"isActive"`
+	}
+	if err := decodeJSONBody(w, r, 64<<10, &req, false); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "payload inválido")
+		return
+	}
+	tag, err := s.crm.Pool.Exec(r.Context(), `
+		UPDATE knowledge_documents SET
+			title = coalesce($1, title),
+			category = coalesce($2, category),
+			content = coalesce($3, content),
+			is_active = coalesce($4, is_active),
+			updated_at = NOW()
+		WHERE id = $5::uuid AND tenant_id = $6::uuid`,
+		req.Title, req.Category, req.Content, req.IsActive, id, p.Tenant.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "not_found", "documento não encontrado")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func (s *Server) handleDeleteKnowledge(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	tag, err := s.crm.Pool.Exec(r.Context(), `DELETE FROM knowledge_documents WHERE id = $1::uuid AND tenant_id = $2::uuid`, id, p.Tenant.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "not_found", "documento não encontrado")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func (s *Server) handleListCampaigns(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	rows, err := s.crm.Pool.Query(r.Context(), `
+		SELECT id::text, whatsapp_id::text, name, message_template, status, total_contacts, sent_contacts, failed_contacts, created_at
+		FROM campaigns WHERE tenant_id = $1::uuid ORDER BY created_at DESC LIMIT 100`, p.Tenant.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "db_error", "erro ao listar campanhas")
+		return
+	}
+	defer rows.Close()
+	list := make([]map[string]any, 0, 16)
+	for rows.Next() {
+		var id, waID, name, tpl, status string
+		var total, sent, failed int
+		var createdAt any
+		if err := rows.Scan(&id, &waID, &name, &tpl, &status, &total, &sent, &failed, &createdAt); err == nil {
+			list = append(list, map[string]any{
+				"id":              id,
+				"whatsappId":      waID,
+				"name":            name,
+				"messageTemplate": tpl,
+				"status":          status,
+				"totalContacts":   total,
+				"sentContacts":    sent,
+				"failedContacts":  failed,
+				"createdAt":       createdAt,
+			})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "campaigns": list})
+}
+
+func (s *Server) handleCreateCampaign(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	var req struct {
+		WhatsappID      string `json:"whatsappId"`
+		Name            string `json:"name"`
+		MessageTemplate string `json:"messageTemplate"`
+	}
+	if err := decodeJSONBody(w, r, 32<<10, &req, false); err != nil || strings.TrimSpace(req.Name) == "" || strings.TrimSpace(req.MessageTemplate) == "" || strings.TrimSpace(req.WhatsappID) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "instância, nome e mensagem obrigatórios")
+		return
+	}
+	var totalContacts int
+	_ = s.crm.Pool.QueryRow(r.Context(), `SELECT count(*) FROM contacts WHERE tenant_id = $1::uuid AND opt_out = false`, p.Tenant.ID).Scan(&totalContacts)
+	var id string
+	err := s.crm.Pool.QueryRow(r.Context(), `
+		INSERT INTO campaigns (tenant_id, whatsapp_id, name, message_template, status, total_contacts)
+		VALUES ($1::uuid, $2::uuid, $3, $4, 'draft', $5)
+		RETURNING id::text`,
+		p.Tenant.ID, req.WhatsappID, strings.TrimSpace(req.Name), strings.TrimSpace(req.MessageTemplate), totalContacts).Scan(&id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "db_error", "erro ao criar campanha")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"success": true, "id": id})
+}
+
+func (s *Server) handleDeleteCampaign(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "não autenticado")
+		return
+	}
+	id := strings.TrimSpace(r.PathValue("id"))
+	tag, err := s.crm.Pool.Exec(r.Context(), `DELETE FROM campaigns WHERE id = $1::uuid AND tenant_id = $2::uuid`, id, p.Tenant.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		writeError(w, http.StatusNotFound, "not_found", "campanha não encontrada")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
