@@ -1,93 +1,187 @@
 <template>
-  <main class="flex flex-1 h-full overflow-hidden bg-slate-950">
-    <aside class="w-72 border-r border-slate-800 bg-slate-900/60 p-4 flex flex-col gap-3">
-      <div class="flex items-center justify-between">
-        <h1 class="text-base font-bold text-white">Fluxos de Automação</h1>
-        <button type="button" @click="fetchFlows" class="text-xs text-cyan-400 hover:underline">Atualizar</button>
-      </div>
-      <div v-if="isLoading" class="text-xs text-slate-400 py-4">Carregando fluxos...</div>
-      <div v-else-if="flows.length === 0" class="text-xs text-slate-500 py-4">Nenhum fluxo cadastrado para este tenant.</div>
-      <button
-        v-for="flow in flows"
-        :key="flow.id"
-        type="button"
-        @click="selectFlow(flow)"
-        class="p-3 rounded-xl border text-left transition"
-        :class="currentFlow?.id === flow.id ? 'bg-emerald-500/10 border-emerald-500/40 text-white' : 'bg-slate-950/60 border-slate-800 text-slate-300'"
-      >
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold">{{ flow.name }}</span>
-          <span class="text-[10px] px-2 py-0.5 rounded-full" :class="flow.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'">
-            {{ flow.active ? 'Ativo' : 'Pausado' }}
-          </span>
-        </div>
-        <p class="text-[11px] text-slate-400 mt-1">{{ flow.nodes.length }} nós · Gatilho: {{ flow.triggerType }}</p>
-      </button>
-    </aside>
-
-    <section class="flex-1 flex flex-col overflow-hidden">
-      <header v-if="currentFlow" class="px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/40">
-        <div>
-          <h2 class="font-bold text-white">{{ currentFlow.name }}</h2>
-          <p class="text-xs text-slate-400">{{ currentFlow.description || 'Editor visual persistido no PostgreSQL' }}</p>
-        </div>
+  <main class="flex flex-col flex-1 h-full overflow-hidden bg-slate-950">
+    <header class="flex items-center justify-between px-8 py-3.5 bg-slate-900 border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-4">
         <div class="flex items-center gap-2">
-          <button type="button" @click="addNode('message')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs text-slate-200 hover:bg-slate-700">+ Mensagem</button>
-          <button type="button" @click="addNode('menu')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs text-slate-200 hover:bg-slate-700">+ Menu</button>
-          <button type="button" @click="addNode('transfer')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs text-slate-200 hover:bg-slate-700">+ Transferir</button>
-          <button
-            type="button"
-            @click="saveFlow"
-            :disabled="isSaving"
-            class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold"
-          >
-            {{ isSaving ? 'Salvando...' : saveSuccess ? 'Salvo!' : 'Salvar Fluxo' }}
-          </button>
+          <Workflow class="w-5 h-5 text-emerald-400" />
+          <h1 class="text-base font-semibold text-slate-100">Flowbuilder Visual</h1>
         </div>
-      </header>
+        <select
+          v-if="flows.length > 0"
+          :value="currentFlow?.id"
+          @change="onSelectFlow(($event.target as HTMLSelectElement).value)"
+          class="text-xs text-slate-200 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700"
+        >
+          <option v-for="f in flows" :key="f.id" :value="f.id">{{ f.name }}</option>
+        </select>
+      </div>
 
-      <div v-if="currentFlow" class="flex-1 flex overflow-hidden">
-        <div class="flex-1 overflow-auto p-6 space-y-3">
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          @click="saveFlow"
+          :disabled="isSaving || !currentFlow"
+          class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-500/10"
+        >
+          <Save class="w-4 h-4" />
+          <span>{{ isSaving ? 'Salvando...' : saveSuccess ? 'Salvo!' : 'Salvar Fluxo' }}</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex flex-1 h-full overflow-hidden">
+      <!-- Paleta Esquerda -->
+      <aside class="w-64 bg-slate-900/80 border-r border-slate-800 p-4 flex flex-col gap-2.5 shrink-0 overflow-y-auto">
+        <div class="pb-2 border-b border-slate-800">
+          <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Adicionar Blocos</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Clique em um bloco para adicioná-lo ao canvas</p>
+        </div>
+
+        <button
+          v-for="b in palette"
+          :key="b.type"
+          type="button"
+          @click="addNode(b.type)"
+          class="p-3 rounded-xl bg-slate-950/60 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 text-left transition-all flex items-start gap-3"
+        >
+          <div class="p-2 rounded-lg border" :style="{ backgroundColor: `${b.color}20`, borderColor: `${b.color}40`, color: b.color }">
+            <component :is="b.icon" class="w-4 h-4" />
+          </div>
+          <div>
+            <h4 class="text-xs font-semibold text-slate-200">{{ b.title }}</h4>
+            <p class="text-[10px] text-slate-400">{{ b.desc }}</p>
+          </div>
+        </button>
+      </aside>
+
+      <!-- Canvas Visual Interativo -->
+      <div
+        class="flex-1 h-full overflow-auto relative bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] p-8 select-none"
+        @mousemove="onMouseMove"
+        @mouseup="draggingNode = null"
+        @mouseleave="draggingNode = null"
+      >
+        <div v-if="isLoading" class="text-xs text-slate-400">Carregando fluxos do PostgreSQL...</div>
+        <div v-else-if="!currentFlow" class="text-xs text-slate-500">Nenhum fluxo cadastrado para este tenant ainda.</div>
+        <div v-else class="relative min-w-[1200px] min-h-[800px]">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none z-0">
+            <path
+              v-for="edge in dynamicEdges"
+              :key="edge.id"
+              :d="edge.d"
+              fill="none"
+              stroke="#10b981"
+              stroke-width="2.5"
+              stroke-dasharray="6 4"
+              class="opacity-75"
+            />
+          </svg>
+
           <div
             v-for="node in currentFlow.nodes"
             :key="node.id"
             @click="selectedNode = node"
-            class="p-4 rounded-2xl border cursor-pointer max-w-xl transition"
-            :class="selectedNode?.id === node.id ? 'bg-slate-900 border-emerald-500/60' : 'bg-slate-900/60 border-slate-800'"
+            :style="{ left: `${node.position.x}px`, top: `${node.position.y}px` }"
+            :class="[
+              'absolute w-72 rounded-2xl bg-slate-900 border shadow-2xl p-4 transition-shadow z-10',
+              selectedNode?.id === node.id ? 'border-emerald-500 ring-2 ring-emerald-500/40' : 'border-slate-800 hover:border-slate-700'
+            ]"
           >
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase text-cyan-400">{{ node.type }}</span>
-              <button v-if="node.type !== 'start'" type="button" @click.stop="removeNode(node.id)" class="text-xs text-red-400 hover:underline">Remover</button>
+            <div
+              class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 cursor-move"
+              @mousedown.stop="startDrag(node, $event)"
+            >
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span class="text-xs font-bold text-slate-200">{{ node.data.label }}</span>
+              </div>
+              <button v-if="node.type !== 'start'" type="button" @click.stop="removeNode(node.id)" class="text-slate-500 hover:text-rose-400">
+                <Trash2 class="w-3.5 h-3.5" />
+              </button>
             </div>
-            <p class="text-sm font-semibold text-white mt-1">{{ node.data.label }}</p>
-            <p v-if="node.data.text" class="text-xs text-slate-300 mt-1 whitespace-pre-wrap">{{ node.data.text }}</p>
+            <p class="text-xs text-slate-300 font-mono bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+              {{ node.data.text || node.type }}
+            </p>
           </div>
         </div>
+      </div>
 
-        <aside v-if="selectedNode" class="w-80 bg-slate-900 border-l border-slate-800 p-5 space-y-4 overflow-y-auto">
-          <h3 class="text-sm font-bold text-white">Propriedades do Nó</h3>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Rótulo</label>
-            <input v-model="selectedNode.data.label" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          </div>
-          <div v-if="selectedNode.data.text !== undefined">
-            <label class="block text-xs text-slate-400 mb-1">Mensagem / Conteúdo</label>
-            <textarea v-model="selectedNode.data.text" rows="4" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
-          </div>
-        </aside>
-      </div>
-      <div v-else class="flex-1 flex items-center justify-center text-sm text-slate-500">
-        Selecione um fluxo à esquerda para editar.
-      </div>
-    </section>
+      <!-- Painel Lateral de Edição do Nó -->
+      <aside v-if="selectedNode" class="w-80 bg-slate-900 border-l border-slate-800 p-5 shrink-0 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Editar Bloco</h3>
+          <button type="button" @click="selectedNode = null" class="text-slate-500 hover:text-slate-300">
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-semibold text-slate-400 block mb-1">Título do Bloco</label>
+          <input v-model="selectedNode.data.label" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200" />
+        </div>
+
+        <div>
+          <label class="text-[11px] font-semibold text-slate-400 block mb-1">Conteúdo / Mensagem</label>
+          <textarea v-model="selectedNode.data.text" rows="4" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200"></textarea>
+        </div>
+
+        <button type="button" @click="selectedNode = null" class="w-full py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400">
+          Aplicar Alterações
+        </button>
+      </aside>
+    </div>
   </main>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
-import { useFlowbuilder } from '../composables/useFlowbuilder';
+import { computed, onMounted, ref } from 'vue';
+import { GitBranch, MessageSquare, Radio, Save, Trash2, Workflow, X, Zap } from '@lucide/vue';
+import { useFlowbuilder, type FlowNode } from '../composables/useFlowbuilder';
 
 const { flows, currentFlow, selectedNode, isLoading, isSaving, saveSuccess, fetchFlows, selectFlow, addNode, removeNode, saveFlow } = useFlowbuilder();
+
+const palette: Array<{ type: FlowNode['type']; title: string; desc: string; color: string; icon: any }> = [
+  { type: 'message', title: 'Mensagem de Texto', desc: 'Envia texto ou variáveis', color: '#10b981', icon: MessageSquare },
+  { type: 'menu', title: 'Menu Interativo', desc: 'Opções numéricas 1, 2, 3', color: '#3b82f6', icon: GitBranch },
+  { type: 'condition', title: 'Condição SE/ENTÃO', desc: 'Horário, tag ou opt-out', color: '#f59e0b', icon: Zap },
+  { type: 'transfer', title: 'Transferir Fila', desc: 'Encaminha para atendente', color: '#a855f7', icon: Radio },
+];
+
+const draggingNode = ref<FlowNode | null>(null);
+const dragOffset = ref({ x: 0, y: 0 });
+
+function onSelectFlow(id: string) {
+  const f = flows.value.find((item) => item.id === id);
+  if (f) selectFlow(f);
+}
+
+function startDrag(node: FlowNode, e: MouseEvent) {
+  draggingNode.value = node;
+  dragOffset.value = { x: e.clientX - node.position.x, y: e.clientY - node.position.y };
+}
+
+function onMouseMove(e: MouseEvent) {
+  if (!draggingNode.value) return;
+  draggingNode.value.position.x = Math.max(0, e.clientX - dragOffset.value.x);
+  draggingNode.value.position.y = Math.max(0, e.clientY - dragOffset.value.y);
+}
+
+const dynamicEdges = computed(() => {
+  if (!currentFlow.value) return [];
+  const nodes = currentFlow.value.nodes;
+  const out: Array<{ id: string; d: string }> = [];
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const a = nodes[i];
+    const b = nodes[i + 1];
+    const x1 = a.position.x + 288;
+    const y1 = a.position.y + 44;
+    const x2 = b.position.x;
+    const y2 = b.position.y + 44;
+    const cx = (x1 + x2) / 2;
+    out.push({ id: `${a.id}-${b.id}`, d: `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}` });
+  }
+  return out;
+});
 
 onMounted(fetchFlows);
 </script>

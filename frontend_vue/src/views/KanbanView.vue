@@ -1,96 +1,137 @@
 <template>
-  <main class="flex flex-col flex-1 h-full overflow-hidden bg-slate-950 p-6 md:p-8 space-y-6">
-    <header class="flex flex-wrap items-center justify-between gap-4">
+  <main class="flex flex-col flex-1 h-full overflow-hidden bg-slate-950">
+    <header class="flex flex-wrap items-center justify-between gap-4 px-8 py-4 bg-slate-900/60 border-b border-slate-800 shrink-0">
       <div>
-        <h1 class="text-2xl font-bold text-white tracking-tight">Funil Kanban de Vendas</h1>
-        <p class="text-sm text-slate-400">
-          {{ totalDealsCount }} negócios · Pipeline total:
-          <span class="text-emerald-400 font-semibold">R$ {{ totalPipelineValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</span>
-        </p>
+        <h1 class="text-xl font-bold text-slate-100 flex items-center gap-3">
+          CRM Kanban de Vendas
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
+            Pipeline Total: R$ {{ totalPipelineValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
+          </span>
+        </h1>
+        <p class="text-xs text-slate-400 mt-0.5">Gerencie o ciclo comercial dos seus clientes do WhatsApp por etapas do funil ({{ totalDealsCount }} negócios)</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" @click="fetchKanban" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 hover:border-emerald-500/40">
-          Atualizar
+
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          @click="fetchKanban"
+          class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-medium flex items-center gap-1.5"
+        >
+          <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isLoading }" />
+          <span>Atualizar</span>
         </button>
-        <button type="button" @click="openNewDeal" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">
+
+        <button
+          type="button"
+          @click="openNewDeal(lanes[0]?.id)"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-500/10"
+        >
           <Plus class="w-4 h-4" />
-          Novo Negócio
+          <span>Nova Oportunidade</span>
         </button>
       </div>
     </header>
 
-    <div v-if="errorMsg" class="p-3 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300">
+    <div v-if="errorMsg" class="mx-8 mt-4 p-3 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300">
       {{ errorMsg }}
     </div>
 
-    <div v-if="isLoading" class="text-slate-400 text-sm py-8 text-center">Carregando funil Kanban...</div>
-
-    <div v-else class="flex-1 flex gap-4 overflow-x-auto pb-4">
-      <section
+    <div v-if="isLoading" class="flex-1 flex items-center justify-center text-sm text-slate-400">Carregando funil Kanban...</div>
+    <div v-else class="flex-1 overflow-x-auto p-6 flex gap-4">
+      <div
         v-for="lane in lanes"
         :key="lane.id"
         @dragover.prevent
         @drop="onDrop($event, lane.id)"
-        class="w-80 shrink-0 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col max-h-full"
+        :class="[
+          'flex flex-col w-72 shrink-0 rounded-2xl bg-slate-900/80 border overflow-hidden transition-all',
+          draggedSourceLaneId && draggedSourceLaneId !== lane.id
+            ? 'border-dashed border-emerald-500/60 bg-emerald-950/20 shadow-lg shadow-emerald-950/30'
+            : 'border-slate-800'
+        ]"
       >
-        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900">
           <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lane.color }" />
-            <h2 class="font-bold text-sm text-white">{{ lane.title }}</h2>
+            <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lane.color }"></span>
+            <h3 class="text-xs font-semibold text-slate-200">{{ lane.title }}</h3>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400">{{ lane.cardsCount }}</span>
           </div>
-          <span class="text-xs font-mono text-slate-400">{{ lane.cardsCount }}</span>
+          <span class="text-[11px] font-bold text-emerald-400">
+            R$ {{ Number(lane.totalValue || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
+          </span>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-3 space-y-3">
-          <article
+        <div class="flex-1 p-3 space-y-3 overflow-y-auto min-h-[220px]">
+          <div
             v-for="card in lane.cards"
             :key="card.id"
             draggable="true"
-            @dragstart="onDragStart($event, card.id)"
-            class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/40 cursor-grab space-y-2"
+            @dragstart="onDragStart($event, card.id, lane.id)"
+            @dragend="onDragEnd"
+            :class="[
+              'p-3.5 rounded-xl bg-slate-950 border transition-all shadow-sm space-y-2.5 cursor-grab active:cursor-grabbing select-none',
+              draggedCardId === card.id ? 'opacity-40 border-dashed border-emerald-500 scale-95' : 'border-slate-800 hover:border-emerald-500/40'
+            ]"
           >
-            <h3 class="text-sm font-semibold text-white">{{ card.title }}</h3>
-            <p class="text-xs text-slate-400">{{ card.contact.name }} · {{ card.contact.number }}</p>
-            <div class="flex items-center justify-between pt-1">
-              <span class="text-xs font-bold text-emerald-400">R$ {{ Number(card.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</span>
-              <span v-if="card.user" class="text-[11px] text-slate-500">{{ card.user.name }}</span>
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-xs font-bold text-slate-200">{{ card.title }}</h4>
+              <span class="text-xs font-extrabold text-emerald-400 shrink-0">
+                R$ {{ Number(card.value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
+              </span>
             </div>
-          </article>
-          <p v-if="lane.cards.length === 0" class="text-xs text-slate-600 text-center py-6">Arraste um negócio para cá</p>
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <Users class="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span class="truncate">{{ card.contact.name }} ({{ card.contact.number }})</span>
+            </p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/70">
+              <span class="text-[9px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">
+                {{ card.tags?.[0] || 'Oportunidade' }}
+              </span>
+              <span v-if="card.user" class="text-[10px] text-slate-500">{{ card.user.name }}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            @click="openNewDeal(lane.id)"
+            class="w-full py-2 rounded-xl border border-dashed border-slate-800 hover:border-slate-700 text-slate-500 hover:text-slate-300 text-xs font-medium transition-colors flex items-center justify-center gap-1"
+          >
+            <Plus class="w-3.5 h-3.5" /> Adicionar negócio
+          </button>
         </div>
-      </section>
+      </div>
     </div>
 
     <div v-if="showNewDealModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <form @submit.prevent="createDeal" class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
-        <h2 class="text-lg font-bold text-white">Novo Negócio no Kanban</h2>
-        <div class="space-y-3">
+        <h2 class="text-lg font-bold text-white">Nova Oportunidade no Kanban</h2>
+        <div class="space-y-3 text-xs">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Título *</label>
+            <label class="block text-slate-400 mb-1">Título *</label>
             <input v-model="form.title" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Etapa *</label>
+            <label class="block text-slate-400 mb-1">Etapa *</label>
             <select v-model="form.laneId" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white">
               <option v-for="l in lanes" :key="l.id" :value="l.id">{{ l.title }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Contato *</label>
+            <label class="block text-slate-400 mb-1">Contato *</label>
             <select v-model="form.contactId" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white">
               <option value="" disabled>Selecione um contato</option>
               <option v-for="c in contacts" :key="c.id" :value="c.id">{{ c.name }} ({{ c.number }})</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Valor (R$)</label>
+            <label class="block text-slate-400 mb-1">Valor (R$)</label>
             <input v-model="form.value" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
           </div>
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" @click="showNewDealModal = false" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancelar</button>
           <button type="submit" :disabled="isCreating" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">
-            {{ isCreating ? 'Salvando...' : 'Criar Negócio' }}
+            {{ isCreating ? 'Salvando...' : 'Criar Oportunidade' }}
           </button>
         </div>
       </form>
@@ -100,7 +141,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Plus } from '@lucide/vue';
+import { Plus, RefreshCw, Users } from '@lucide/vue';
 import { apiFetch } from '../api/client';
 import { useKanban } from '../composables/useKanban';
 import type { ContactItem } from '../types/crm';
@@ -111,20 +152,30 @@ const showNewDealModal = ref(false);
 const isCreating = ref(false);
 const errorMsg = ref('');
 const contacts = ref<ContactItem[]>([]);
+const draggedCardId = ref<string | null>(null);
+const draggedSourceLaneId = ref<string | null>(null);
 const form = ref({ title: '', laneId: '', contactId: '', value: '0' });
 
-function onDragStart(e: DragEvent, cardId: string) {
+function onDragStart(e: DragEvent, cardId: string, laneId: string) {
+  draggedCardId.value = cardId;
+  draggedSourceLaneId.value = laneId;
   e.dataTransfer?.setData('text/plain', cardId);
 }
 
+function onDragEnd() {
+  draggedCardId.value = null;
+  draggedSourceLaneId.value = null;
+}
+
 async function onDrop(e: DragEvent, targetLaneId: string) {
-  const cardId = e.dataTransfer?.getData('text/plain');
+  const cardId = e.dataTransfer?.getData('text/plain') || draggedCardId.value;
+  onDragEnd();
   if (cardId) await moveCard(cardId, targetLaneId);
 }
 
-async function openNewDeal() {
+async function openNewDeal(laneId?: string) {
   errorMsg.value = '';
-  form.value = { title: '', laneId: lanes.value[0]?.id || '', contactId: '', value: '0' };
+  form.value = { title: '', laneId: laneId || lanes.value[0]?.id || '', contactId: '', value: '0' };
   showNewDealModal.value = true;
   try {
     const res = await apiFetch<{ contacts: ContactItem[] }>('/api/contacts');
@@ -150,7 +201,7 @@ async function createDeal() {
     showNewDealModal.value = false;
     await fetchKanban();
   } catch (err: any) {
-    errorMsg.value = err?.message || 'Erro ao criar negócio';
+    errorMsg.value = err?.message || 'Erro ao criar oportunidade';
   } finally {
     isCreating.value = false;
   }
