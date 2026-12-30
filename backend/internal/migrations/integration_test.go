@@ -70,8 +70,8 @@ func TestMigrationsIntegracao(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Apply(): %v", err)
 		}
-		if len(results) != 4 || countApplied(results) != 4 {
-			t.Fatalf("results = %+v, esperado 4 migrations aplicadas", results)
+		if len(results) != 5 || countApplied(results) != 5 {
+			t.Fatalf("results = %+v, esperado 5 migrations aplicadas", results)
 		}
 
 		var tables int
@@ -92,8 +92,8 @@ func TestMigrationsIntegracao(t *testing.T) {
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&registered); err != nil {
 			t.Fatalf("contar schema_migrations: %v", err)
 		}
-		if registered != 4 {
-			t.Errorf("schema_migrations = %d linhas, esperado 4", registered)
+		if registered != 5 {
+			t.Errorf("schema_migrations = %d linhas, esperado 5", registered)
 		}
 
 		var fkCount int
@@ -114,7 +114,7 @@ func TestMigrationsIntegracao(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Apply() segunda execução: %v", err)
 		}
-		if len(results) != 4 || countApplied(results) != 0 {
+		if len(results) != 5 || countApplied(results) != 0 {
 			t.Errorf("results = %+v, esperado nenhuma migration nova", results)
 		}
 	})
@@ -171,8 +171,8 @@ func TestMigrationsIntegracao(t *testing.T) {
 			}
 			totalApplied += o.applied
 		}
-		if totalApplied != 4 {
-			t.Errorf("migrations aplicadas no total = %d, esperado 4", totalApplied)
+		if totalApplied != 5 {
+			t.Errorf("migrations aplicadas no total = %d, esperado 5", totalApplied)
 		}
 
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -181,8 +181,8 @@ func TestMigrationsIntegracao(t *testing.T) {
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&registered); err != nil {
 			t.Fatalf("contar schema_migrations: %v", err)
 		}
-		if registered != 4 {
-			t.Errorf("schema_migrations = %d linhas, esperado 4", registered)
+		if registered != 5 {
+			t.Errorf("schema_migrations = %d linhas, esperado 5", registered)
 		}
 	})
 }

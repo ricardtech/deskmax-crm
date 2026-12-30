@@ -7,6 +7,28 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [v2.2.0] - 30/12/2026
+
+### Adicionado
+- **Pacote Completo IPTV + Core CRM (`backend/` + `frontend_vue/`):**
+  - **Migration `0004_iptv_crm_modules.sql`:** tabelas `products`, `tasks`, `tags`, `ai_agents`, `ai_followups`, `webhooks`, `api_tokens` e `audit_logs`, todas com **Row-Level Security (RLS)** (`tenant_isolation` por `app.current_tenant_id`).
+  - **Backend Go (`backend/internal/httpapi/crm_iptv.go`):**
+    - `GET /api/radar`: lista conversas abertas/pendentes sem resposta há `N` horas.
+    - `GET/POST /api/products`, `PUT/DELETE /api/products/{id}`: catálogo de planos IPTV e serviços.
+    - `GET/POST /api/tasks`, `PUT/DELETE /api/tasks/{id}`: tarefas e lembretes de renovação.
+    - `POST /api/contacts/import`: importação em lote (CSV/JSON) com deduplicação por telefone no tenant.
+    - `POST /api/kanban/lanes`, `PUT/DELETE /api/kanban/lanes/{id}`, `PUT/DELETE /api/kanban/cards/{id}`: CRUD completo do funil Kanban.
+    - `GET/POST /api/tags`, `PUT/DELETE /api/tags/{id}`: gestão completa de etiquetas comerciais.
+    - `GET/POST /api/ai/agents`, `DELETE /api/ai/agents/{id}`, `GET/POST /api/ai/followups`, `DELETE /api/ai/followups/{id}`: Multi-Agentes e Follow-ups automáticos de IA.
+    - `GET/POST /api/webhooks`, `DELETE /api/webhooks/{id}`, `GET/POST /api/api-tokens`, `DELETE /api/api-tokens/{id}`, `GET /api/audit-logs`, `GET /api/v1/auth/sessions` e `GET/POST/DELETE /api/campaigns`.
+  - **Frontend Vue 3 (`frontend_vue/src/`):**
+    - Menu lateral recolhível (`w-16` ↔ `w-60`) agrupado por objetivo em `DeskMaxWorkspace.vue` com persistência em `localStorage`.
+    - Novas views: `RadarView.vue`, `ProductsView.vue`, `TasksView.vue`, `CampaignsView.vue` e `AuditView.vue`.
+    - Upgrades: criação/exclusão de etapas e edição/exclusão de cards no `KanbanView.vue`; importação CSV no `ContactsView.vue`; abas Multi-Agentes e Follow-ups no `AiKnowledgeView.vue`; Tags CRUD, Webhooks de saída, API Tokens e Sessões Ativas no `SettingsView.vue`.
+
+### 📊 Métricas de Código (`backend/` + `frontend_vue/`)
+- **Total**: **13.266 linhas** de código em **65 arquivos-fonte** (`35` `.go` · `15` `.vue` · `8` `.ts` · `1` `.css` · `1` `.html` · `5` `.sql`).
+
 ## [v2.1.0] - 29/12/2026
 
 ### Adicionado

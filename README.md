@@ -1,4 +1,4 @@
-# DeskMax CRM (v2.1.0)
+# DeskMax CRM (v2.2.0)
 
 <!-- ricardtech-metrics:start -->
 <p align="center">
@@ -8,14 +8,14 @@
 </p>
 <!-- ricardtech-metrics:end -->
 
-CRM multi-canal com automação de WhatsApp (Evolution API), Kanban, Fluxos, Base de Conhecimento e Telemetria integrada ao Aptabase (`alaxricard/deskmax-crm:v2.1.0`).
+CRM multi-canal com automação de WhatsApp (Evolution API), Kanban, Fluxos, Base de Conhecimento e Telemetria integrada ao Aptabase (`alaxricard/deskmax-crm:v2.2.0`).
 
 ## Stack e runtime
 
 - **Backend Nativo:** **Go 1.27.1** (`net/http`, `pgx/v5.14`, `go-redis/v9.24`, Argon2id multi-tenant, SSE e Webhook Evolution)
 - **Frontend SPA:** **Vue 3** + **Vite 8** + **Tailwind CSS v4** + **@lucide/vue** (compilado com **Bun**)
 - **Banco & Cache:** PostgreSQL Central (`srv01br`) + Redis Central
-- **Deploy Docker:** `Dockerfile.go-vue` (`alaxricard/deskmax-crm:v2.1.0` / `:latest`, porta `8080`)
+- **Deploy Docker:** `Dockerfile.go-vue` (`alaxricard/deskmax-crm:v2.2.0` / `:latest`, porta `8080`)
 
 ## Setup
 

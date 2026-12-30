@@ -857,3 +857,20 @@ RAM 11 GiB (~8 GiB disponível), swap 4 GiB histórico sem pressão ativa (PSI 0
 
 ### 16.3 Métricas Atualizadas (v2.1.0)
 - **Total**: **9.870 linhas** de código em **58 arquivos-fonte** (`34` `.go` · `10` `.vue` · `8` `.ts` · `1` `.css` · `1` `.html` · `4` `.sql`).
+
+---
+
+## 17. Atualização Técnica v2.2.0 (30/12/2026) — Pacote Completo IPTV + Core CRM
+
+### 17.1 Banco de Dados & RLS (`0004_iptv_crm_modules.sql`)
+- Adicionadas 8 tabelas multi-tenant com `ENABLE ROW LEVEL SECURITY` e política `tenant_isolation`: `products`, `tasks`, `tags`, `ai_agents`, `ai_followups`, `webhooks`, `api_tokens` e `audit_logs`.
+
+### 17.2 Backend Go (`backend/internal/httpapi/crm_iptv.go` & `server.go`)
+- Novos handlers protegidos por `requireAuth` e `principalFromContext`: `handleRadar`, `handleImportContacts`, `handleListProducts`/`Create`/`Update`/`Delete`, `handleListTasks`/`Create`/`Update`/`Delete`, `handleCreateKanbanLane`/`Update`/`Delete`, `handleListTags`/`Create`/`Update`/`Delete`, `handleListAIAgents`/`Create`/`Delete`, `handleListAIFollowups`/`Create`/`Delete`, `handleListWebhooks`/`Create`/`Delete`, `handleListAPITokens`/`Create`/`Delete`, `handleListAuditLogs` e `handleListAuthSessions`.
+
+### 17.3 Frontend Vue 3 (`frontend_vue/src/`)
+- `DeskMaxWorkspace.vue`: sidebar recolhível (`w-16` ↔ `w-60`) com grupos (`Principal`, `Comercial & CRM`, `Automação & IA`, `Sistema`) e persistência em `localStorage`.
+- Novas views: `RadarView.vue`, `ProductsView.vue`, `TasksView.vue`, `CampaignsView.vue` e `AuditView.vue`; além de `KanbanView` (CRUD de etapas e cards), `ContactsView` (Importar CSV), `AiKnowledgeView` (Multi-Agentes e Follow-ups) e `SettingsView` (Tags CRUD, Webhooks, API Tokens, Sessões Ativas).
+
+### 17.4 Métricas Atualizadas (v2.2.0)
+- **Total**: **13.266 linhas** de código em **65 arquivos-fonte** (`35` `.go` · `15` `.vue` · `8` `.ts` · `1` `.css` · `1` `.html` · `5` `.sql`).

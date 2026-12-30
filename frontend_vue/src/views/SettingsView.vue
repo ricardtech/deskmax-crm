@@ -180,33 +180,69 @@
       </div>
     </div>
 
-    <!-- Aba 5: Tags & Etiquetas -->
+    <!-- Aba 5: Tags & Etiquetas (CRUD Real) -->
     <div v-else-if="settingsSubTab === 'tags'" class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-100">Etiquetas / Tags Comerciais</h3>
+        <form @submit.prevent="createTag" class="flex items-center gap-2">
+          <input v-model="newTagName" required placeholder="Nova tag..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white" />
+          <input v-model="newTagColor" type="color" class="h-8 w-10 rounded bg-slate-950 border border-slate-800" />
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">+ Criar Tag</button>
+        </form>
       </div>
       <div class="flex flex-wrap gap-2">
-        <span v-for="tg in ['Lead Quente', 'Proposta Enviada', 'VIP', 'Cobrança', 'Suporte Crítico', 'Fechado']" :key="tg" class="px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs text-slate-200">
-          🏷️ {{ tg }}
-        </span>
+        <div v-for="tg in tagsList" :key="tg.id" class="px-3 py-1.5 rounded-full bg-slate-950 border border-slate-800 text-xs text-slate-200 flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: tg.color }" />
+          <span>{{ tg.name }}</span>
+          <button type="button" @click="deleteTag(tg.id)" class="text-slate-500 hover:text-rose-400">×</button>
+        </div>
+        <p v-if="tagsList.length === 0" class="text-xs text-slate-500">Nenhuma tag cadastrada.</p>
       </div>
     </div>
 
-    <!-- Aba 6: Integrações & APIs -->
-    <div v-else class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 max-w-3xl space-y-4 text-xs">
-      <h3 class="text-base font-bold text-slate-100">Servidores &amp; Webhooks Conectados</h3>
-      <div class="space-y-3">
+    <!-- Aba 6: Integrações, Webhooks de Saída, API Tokens & Sessões -->
+    <div v-else class="space-y-6">
+      <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-100">Webhooks de Saída (Pay_Hub / Painel Unificado)</h3>
+          <form @submit.prevent="createWebhook" class="flex gap-2">
+            <input v-model="whForm.name" required placeholder="Nome" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+            <input v-model="whForm.url" required type="url" placeholder="https://..." class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white w-56" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold">+ Webhook</button>
+          </form>
+        </div>
+        <div v-for="w in webhooksList" :key="w.id" class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+          <div><strong class="text-white">{{ w.name }}</strong> · <code class="text-emerald-400">{{ w.url }}</code></div>
+          <button type="button" @click="deleteWebhook(w.id)" class="text-rose-400 hover:underline">Excluir</button>
+        </div>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-100">API Tokens Externos</h3>
+          <form @submit.prevent="createApiToken" class="flex gap-2">
+            <input v-model="newTokenName" required placeholder="Nome do token" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold">Gerar Token</button>
+          </form>
+        </div>
+        <div v-if="createdRawToken" class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/40 font-mono text-emerald-300">
+          Copie agora (não será exibido novamente): <strong>{{ createdRawToken }}</strong>
+        </div>
+        <div v-for="tk in apiTokensList" :key="tk.id" class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+          <div><strong class="text-white">{{ tk.name }}</strong> · <code class="text-slate-400">{{ tk.tokenPrefix }}</code></div>
+          <button type="button" @click="deleteApiToken(tk.id)" class="text-rose-400 hover:underline">Revogar</button>
+        </div>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3 text-xs">
+        <h3 class="text-base font-bold text-slate-100">Sessões Ativas da Conta</h3>
+        <div v-for="ses in sessionsList" :key="ses.id" class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between">
+          <span class="text-slate-300 truncate max-w-md">{{ ses.userAgent || 'Navegador' }}</span>
+          <span class="font-mono text-emerald-400">{{ ses.ipAddress }}</span>
+        </div>
         <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-          <span class="text-slate-400 block mb-0.5">Webhook Evolution API (protegido por EVOLUTION_WEBHOOK_SECRET):</span>
+          <span class="text-slate-400 block mb-0.5">Webhook Evolution API:</span>
           <code class="text-emerald-400">{{ originUrl }}/api/webhook/evolution</code>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-          <span class="text-slate-400 block mb-0.5">Streaming Tempo Real (SSE Multi-Tenant):</span>
-          <code class="text-emerald-400">{{ originUrl }}/api/events/sse</code>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-          <span class="text-slate-400 block mb-0.5">Healthcheck &amp; Readiness:</span>
-          <code class="text-emerald-400">{{ originUrl }}/healthz · {{ originUrl }}/readyz</code>
         </div>
       </div>
     </div>
@@ -305,6 +341,16 @@ const quickForm = ref({ shortcut: '', title: '', message: '' });
 const showUserModal = ref(false);
 const userForm = ref({ name: '', email: '', password: '', role: 'agent' });
 
+const tagsList = ref<any[]>([]);
+const newTagName = ref('');
+const newTagColor = ref('#10b981');
+const webhooksList = ref<any[]>([]);
+const whForm = ref({ name: '', url: '' });
+const apiTokensList = ref<any[]>([]);
+const newTokenName = ref('');
+const createdRawToken = ref('');
+const sessionsList = ref<any[]>([]);
+
 function setStatus(msg: string, err = false) {
   statusMsg.value = msg;
   isError.value = err;
@@ -317,14 +363,22 @@ function saveCompanySettings() {
 
 async function loadAll() {
   try {
-    const [qRes, qrRes, uRes] = await Promise.all([
+    const [qRes, qrRes, uRes, tgRes, whRes, tkRes, ssRes] = await Promise.all([
       apiFetch<{ queues: QueueRecord[] }>('/api/queues'),
       apiFetch<{ quickReplies: QuickReplyRecord[] }>('/api/quick-replies'),
       apiFetch<{ users: any[] }>('/api/users'),
+      apiFetch<{ tags: any[] }>('/api/tags'),
+      apiFetch<{ webhooks: any[] }>('/api/webhooks'),
+      apiFetch<{ tokens: any[] }>('/api/api-tokens'),
+      apiFetch<{ sessions: any[] }>('/api/v1/auth/sessions'),
     ]);
     queues.value = qRes.queues || [];
     quickReplies.value = qrRes.quickReplies || [];
     users.value = uRes.users || [];
+    tagsList.value = tgRes.tags || [];
+    webhooksList.value = whRes.webhooks || [];
+    apiTokensList.value = tkRes.tokens || [];
+    sessionsList.value = ssRes.sessions || [];
   } catch (err: any) {
     setStatus(err?.message || 'Erro ao carregar configurações', true);
   }
@@ -404,6 +458,35 @@ async function deleteQuickReply(id: string) {
   } catch (err: any) {
     setStatus(err?.message || 'Erro ao excluir resposta rápida', true);
   }
+}
+
+async function createTag() {
+  await apiFetch('/api/tags', { method: 'POST', body: { name: newTagName.value, color: newTagColor.value } });
+  newTagName.value = '';
+  await loadAll();
+}
+async function deleteTag(id: string) {
+  await apiFetch(`/api/tags/${id}`, { method: 'DELETE' });
+  await loadAll();
+}
+async function createWebhook() {
+  await apiFetch('/api/webhooks', { method: 'POST', body: whForm.value });
+  whForm.value = { name: '', url: '' };
+  await loadAll();
+}
+async function deleteWebhook(id: string) {
+  await apiFetch(`/api/webhooks/${id}`, { method: 'DELETE' });
+  await loadAll();
+}
+async function createApiToken() {
+  const res = await apiFetch<{ token: string }>('/api/api-tokens', { method: 'POST', body: { name: newTokenName.value } });
+  createdRawToken.value = res.token || '';
+  newTokenName.value = '';
+  await loadAll();
+}
+async function deleteApiToken(id: string) {
+  await apiFetch(`/api/api-tokens/${id}`, { method: 'DELETE' });
+  await loadAll();
 }
 
 async function createUser() {

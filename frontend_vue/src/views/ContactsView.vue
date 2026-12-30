@@ -14,6 +14,13 @@
       <div class="flex items-center gap-3">
         <button
           type="button"
+          @click="showImportModal = true"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-xs transition-colors"
+        >
+          Importar CSV
+        </button>
+        <button
+          type="button"
           @click="openCreate"
           class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors flex items-center gap-1.5 shadow-md shadow-emerald-500/10"
         >
@@ -103,6 +110,20 @@
       </div>
     </div>
 
+    <!-- Modal Importar CSV -->
+    <div v-if="showImportModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <form @submit.prevent="importCsv" class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">Importar Contatos (CSV / Lista)</h2>
+        <p class="text-xs text-slate-400">Cole uma linha por contato no formato: <code class="text-emerald-400">Nome,5511999999999,email@dominio.com</code></p>
+        <textarea v-model="csvText" required rows="6" placeholder="João Silva,5511999998888,joao@email.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white" />
+        <p v-if="importResult" class="text-xs text-emerald-400">{{ importResult }}</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" @click="showImportModal = false" class="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Fechar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Importar Lote</button>
+        </div>
+      </form>
+    </div>
+
     <!-- Modal Novo / Editar Contato + Enriquecimento CEP/CNPJ -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <form @submit.prevent="saveContact" class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
@@ -163,6 +184,19 @@ const editingId = ref<string | null>(null);
 const form = ref({ name: '', number: '', email: '', document: '' });
 const cepQuery = ref('');
 const lookupInfo = ref('');
+const showImportModal = ref(false);
+const csvText = ref('');
+const importResult = ref('');
+
+async function importCsv() {
+  const rows = csvText.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const [name, number, email] = line.split(/[;,]/).map((s) => s.trim());
+    return { name: name || '', number: number || '', email: email || null };
+  });
+  const res = await apiFetch<{ imported: number; skipped: number }>('/api/contacts/import', { method: 'POST', body: { contacts: rows } });
+  importResult.value = `Importados: ${res.imported} · Ignorados/Duplicados: ${res.skipped}`;
+  await loadContacts();
+}
 
 async function loadContacts() {
   isLoading.value = true;

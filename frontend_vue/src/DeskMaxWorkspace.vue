@@ -121,11 +121,15 @@
     <DashboardView v-if="currentTab === 'dashboard'" />
     <ChatInboxView v-else-if="currentTab === 'chat'" />
     <KanbanView v-else-if="currentTab === 'kanban'" @open-chat="currentTab = 'chat'" />
+    <RadarView v-else-if="currentTab === 'radar'" @open-chat="currentTab = 'chat'" />
     <ContactsView v-else-if="currentTab === 'contacts'" />
+    <ProductsView v-else-if="currentTab === 'products'" />
+    <TasksView v-else-if="currentTab === 'tasks'" />
     <CampaignsView v-else-if="currentTab === 'campaigns'" />
     <FlowsView v-else-if="currentTab === 'flows'" />
     <ConnectionsView v-else-if="currentTab === 'connections'" />
     <AiKnowledgeView v-else-if="currentTab === 'ai'" />
+    <AuditView v-else-if="currentTab === 'audit'" />
     <SettingsView v-else />
 
     <!-- Modal Blindagem Anti-Ban -->
@@ -206,9 +210,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import {
+  CheckSquare,
   ChevronsLeft,
   ChevronsRight,
+  FileClock,
   Kanban,
+  Package,
+  Radar,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -230,6 +238,10 @@ import FlowsView from './views/FlowsView.vue';
 import ConnectionsView from './views/ConnectionsView.vue';
 import AiKnowledgeView from './views/AiKnowledgeView.vue';
 import SettingsView from './views/SettingsView.vue';
+import RadarView from './views/RadarView.vue';
+import ProductsView from './views/ProductsView.vue';
+import TasksView from './views/TasksView.vue';
+import AuditView from './views/AuditView.vue';
 
 const props = defineProps<{
   session?: {
@@ -238,7 +250,7 @@ const props = defineProps<{
   } | null;
 }>();
 
-type TabId = 'dashboard' | 'chat' | 'kanban' | 'contacts' | 'campaigns' | 'flows' | 'connections' | 'ai' | 'settings';
+type TabId = 'dashboard' | 'chat' | 'radar' | 'kanban' | 'contacts' | 'products' | 'tasks' | 'campaigns' | 'flows' | 'connections' | 'ai' | 'audit' | 'settings';
 
 const currentTab = ref<TabId>('dashboard');
 const sidebarCollapsed = ref(false);
@@ -263,6 +275,7 @@ const navGroups: Array<{ title: string; items: Array<{ id: TabId; label: string;
     items: [
       { id: 'dashboard', label: 'Dashboard', title: 'Dashboard Executivo & Métricas', icon: LayoutDashboard },
       { id: 'chat', label: 'Atendimentos', title: 'Central de Atendimento', icon: MessageSquare },
+      { id: 'radar', label: 'Radar', title: 'Conversas Frias sem Resposta', icon: Radar },
     ],
   },
   {
@@ -270,6 +283,8 @@ const navGroups: Array<{ title: string; items: Array<{ id: TabId; label: string;
     items: [
       { id: 'kanban', label: 'CRM Kanban', title: 'CRM Kanban de Oportunidades', icon: Kanban },
       { id: 'contacts', label: 'Contatos & 360', title: 'Contatos & Customer 360', icon: Users },
+      { id: 'products', label: 'Planos IPTV', title: 'Planos IPTV & Catálogo de Serviços', icon: Package },
+      { id: 'tasks', label: 'Tarefas', title: 'Tarefas & Lembretes de Renovação', icon: CheckSquare },
       { id: 'campaigns', label: 'Campanhas', title: 'Campanhas & Disparos em Massa', icon: Megaphone },
     ],
   },
@@ -284,6 +299,7 @@ const navGroups: Array<{ title: string; items: Array<{ id: TabId; label: string;
   {
     title: 'Sistema',
     items: [
+      { id: 'audit', label: 'Audit Log', title: 'Histórico de Auditoria', icon: FileClock },
       { id: 'settings', label: 'Configurações', title: 'Configurações do Sistema', icon: Settings },
     ],
   },

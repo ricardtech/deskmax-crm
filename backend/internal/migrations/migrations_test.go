@@ -14,8 +14,8 @@ func TestListMigrationsEmbutidas(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List() erro inesperado: %v", err)
 	}
-	if len(list) != 4 {
-		t.Fatalf("len(List()) = %d, esperado 4", len(list))
+	if len(list) != 5 {
+		t.Fatalf("len(List()) = %d, esperado 5", len(list))
 	}
 
 	expected := []struct {
@@ -27,6 +27,7 @@ func TestListMigrationsEmbutidas(t *testing.T) {
 		{version: "0001", name: "demonic_prowler", marker: `CREATE TABLE "flows"`},
 		{version: "0002", name: "auth_sessions", marker: `CREATE TABLE "auth_sessions"`},
 		{version: "0003", name: "quick_replies_and_rls", marker: `ENABLE ROW LEVEL SECURITY`},
+		{version: "0004", name: "iptv_crm_modules", marker: `CREATE TABLE IF NOT EXISTS "products"`},
 	}
 	for i, exp := range expected {
 		m := list[i]
